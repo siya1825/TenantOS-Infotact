@@ -1,5 +1,5 @@
 
-const reservedSubdomains = [
+const RESERVED_SUBDOMAINS = [
     "www",
     "admin",
     "api",
@@ -9,10 +9,7 @@ const reservedSubdomains = [
     "dashboard"
 ];
 
-// Validate tenant ID
-function isValidTenantId(tenantId) {
-    const tenantPattern = /^[a-z0-9-]+$/;
-
+function validateTenantId(tenantId) {
     if (!tenantId) {
         return false;
     }
@@ -21,72 +18,70 @@ function isValidTenantId(tenantId) {
         return false;
     }
 
-    return tenantPattern.test(tenantId);
+    if (!/^[a-z0-9-]+$/.test(tenantId)) {
+        return false;
+    }
+
+    if (tenantId.startsWith("-") || tenantId.endsWith("-")) {
+        return false;
+    }
+
+    if (RESERVED_SUBDOMAINS.includes(tenantId)) {
+        return false;
+    }
+
+    return true;
 }
 
-// Check whether subdomain is reserved
-function isReservedSubdomain(tenantId) {
-    return reservedSubdomains.includes(tenantId);
-}
-
-// Main tenant middleware
 function tenantMiddleware(req, res, next) {
-    try {
-        // Get hostname from request
-        const hostname = req.hostname.toLowerCase();
+    const hostname = req.hostname.toLowerCase();
 
-        console.log("Incoming Hostname:", hostname);
+    let tenantId = null;
 
-        // Split hostname into parts
-        const domainParts = hostname.split(".");
+    // Local development: company-a.localhost
+    if (hostname.endsWith(".localhost")) {
+        tenantId = hostname.slice(0, -".localhost".length);
 
-        // Check domain format
-        if (
-            domainParts.length !== 3 ||
-            domainParts.slice(-2).join(".") !== "tenantos.com"
-        ) {
+        // Reject nested subdomains
+        if (tenantId.includes(".")) {
             return res.status(400).json({
                 success: false,
                 message: "Invalid tenant domain"
             });
         }
+    }
 
-        // Extract tenant ID
-        const tenantId = domainParts[0];
+    // Production: company-a.tenantos.com
+    else if (hostname.endsWith(".tenantos.com")) {
+        tenantId = hostname.slice(0, -".tenantos.com".length);
 
-        // Validate tenant ID
-        if (!isValidTenantId(tenantId)) {
+        if (tenantId.includes(".")) {
             return res.status(400).json({
                 success: false,
-                message: "Invalid tenant ID"
+                message: "Invalid tenant domain"
             });
         }
+    }
 
-        // Block reserved subdomains
-        if (isReservedSubdomain(tenantId)) {
-            return res.status(400).json({
-                success: false,
-                message: "This subdomain is reserved"
-            });
-        }
-
-        // Attach tenant ID to request
-        req.tenantId = tenantId;
-
-        // Log detected tenant
-        console.log("Detected Tenant:", req.tenantId);
-
-        // Continue to next middleware or route
-        next();
-
-    } catch (error) {
-        console.error("Tenant Middleware Error:", error.message);
-
-        return res.status(500).json({
+    else {
+        return res.status(400).json({
             success: false,
-            message: "Internal server error during tenant detection"
+            message: "Invalid tenant domain"
         });
     }
+
+    if (!validateTenantId(tenantId)) {
+        return res.status(400).json({
+            success: false,
+            message: "Invalid or reserved tenant ID"
+        });
+    }
+
+    req.tenantId = tenantId;
+
+    console.log("Detected Tenant:", tenantId);
+
+    next();
 }
 
 module.exports = tenantMiddleware;

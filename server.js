@@ -2,52 +2,38 @@
 const express = require("express");
 require("dotenv").config();
 
+const tenantMiddleware = require("./middleware/tenantMiddleware");
+
 const app = express();
 
-// Middleware
 app.use(express.json());
 
-// Tenant Detection Middleware
-app.use((req, res, next) => {
-    const hostname = req.hostname;
-    const domainParts = hostname.split(".");
-
-    let tenantId = null;
-
-    // Identify tenant from subdomain
-    if (
-        domainParts.length >= 3 &&
-        domainParts.slice(-2).join(".") === "tenantos.com"
-    ) {
-        tenantId = domainParts[0];
-    }
-
-    // Store tenant ID in request
-    req.tenantId = tenantId;
-
-    console.log("Request Host:", hostname);
-    console.log("Detected Tenant:", tenantId);
-
-    next();
-});
-
-// Home Route
+// Backend health check
 app.get("/", (req, res) => {
-    res.send("Welcome to TenantOS Backend!");
-});
-
-// Tenant Information API
-app.get("/api/tenant", (req, res) => {
-    res.json({
+    res.status(200).json({
         success: true,
-        tenantId: req.tenantId,
-        message: req.tenantId
-            ? "Tenant identified successfully"
-            : "No tenant identified"
+        message: "TenantOS Backend is running"
     });
 });
 
-// Start Server
+// Tenant detection API
+app.get("/api/tenant", tenantMiddleware, (req, res) => {
+    res.status(200).json({
+        success: true,
+        tenantId: req.tenantId,
+        message: "Tenant identified successfully"
+    });
+});
+
+// Handle unknown routes
+app.use((req, res) => {
+    res.status(404).json({
+        success: false,
+        message: "Route not found"
+    });
+});
+
+// Start server
 const PORT = process.env.PORT || 5000;
 
 app.listen(PORT, () => {
