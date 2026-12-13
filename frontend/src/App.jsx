@@ -1,15 +1,30 @@
 import { Routes, Route, useParams } from 'react-router-dom'
 import './App.css'
 
-// Reserved subdomains
-const RESERVED_SUBDOMAINS = ['www', 'app', 'api']
+// Keep these rules the same as the backend middleware.
+const RESERVED_SUBDOMAINS = [
+  'www',
+  'admin',
+  'api',
+  'mail',
+  'ftp',
+  'support',
+  'dashboard',
+]
 
-// Validate tenant ID
+// Validate tenant ID using the backend's current rules.
 function validateTenantId(tenantId) {
-  const isValidFormat =
-    /^[a-z](?:[a-z0-9-]{0,61}[a-z0-9])?$/.test(tenantId)
+  if (!tenantId) {
+    return false
+  }
 
-  if (!isValidFormat) {
+  if (tenantId.length < 2 || tenantId.length > 50) {
+    return false
+  }
+
+  const tenantPattern = /^[a-z0-9-]+$/
+
+  if (!tenantPattern.test(tenantId)) {
     return false
   }
 
@@ -20,38 +35,57 @@ function validateTenantId(tenantId) {
   return true
 }
 
-// Detect tenant from browser hostname
+// Detect tenant from the browser hostname.
 function getTenantFromHostname() {
   const hostname = window.location.hostname.toLowerCase()
 
+  // Normal local development without a tenant.
   if (hostname === 'localhost' || hostname === '127.0.0.1') {
     return { status: 'local' }
   }
 
   let tenantId = null
 
+  // Allow one tenant subdomain during local development.
   if (hostname.endsWith('.localhost')) {
-    tenantId = hostname.replace('.localhost', '').split('.')[0]
-  } else {
-    const parts = hostname.split('.')
+    const subdomain = hostname.slice(0, -'.localhost'.length)
 
-    if (parts.length >= 3) {
-      tenantId = parts[0]
+    // Do not allow multiple subdomain levels.
+    if (subdomain.includes('.')) {
+      return { status: 'invalid' }
     }
+
+    tenantId = subdomain
+  } else {
+    // Production domain must be tenant.tenantos.com.
+    const domainSuffix = '.tenantos.com'
+
+    if (!hostname.endsWith(domainSuffix)) {
+      return { status: 'invalid' }
+    }
+
+    const subdomain = hostname.slice(0, -domainSuffix.length)
+
+    // Exactly one tenant subdomain is allowed.
+    if (subdomain.includes('.')) {
+      return { status: 'invalid' }
+    }
+
+    tenantId = subdomain
   }
 
-  if (!tenantId) {
-    return { status: 'local' }
-  }
-
+  // Apply the same tenant validation rules as the backend.
   if (!validateTenantId(tenantId)) {
     return { status: 'invalid' }
   }
 
-  return { status: 'valid', tenantId }
+  return {
+    status: 'valid',
+    tenantId,
+  }
 }
 
-// Tenant workspace page
+// Display the workspace for a valid tenant.
 function TenantHome({ tenantId }) {
   return (
     <main className="page">
@@ -62,7 +96,7 @@ function TenantHome({ tenantId }) {
   )
 }
 
-// Invalid tenant page
+// Display an error for an invalid tenant.
 function InvalidTenant() {
   return (
     <main className="page">
@@ -73,7 +107,7 @@ function InvalidTenant() {
   )
 }
 
-// Main home page
+// Display the main page or tenant workspace.
 function Home() {
   const tenant = getTenantFromHostname()
 
@@ -89,12 +123,14 @@ function Home() {
     <main className="page">
       <h1>TenantOS</h1>
       <p>Multi-Tenant B2B SaaS Platform</p>
-      <p>Open your organization's subdomain to access its workspace.</p>
+      <p>
+        Open your organization's subdomain to access its workspace.
+      </p>
     </main>
   )
 }
 
-// Handle unknown routes
+// Display a page for unknown routes.
 function NotFound() {
   return (
     <main className="page">
@@ -104,7 +140,20 @@ function NotFound() {
   )
 }
 
-// Main application
+// Handle tenant routes.
+function TenantRoute() {
+  const { tenantId } = useParams()
+
+  const normalizedTenantId = (tenantId || '').toLowerCase()
+
+  if (!validateTenantId(normalizedTenantId)) {
+    return <InvalidTenant />
+  }
+
+  return <TenantHome tenantId={normalizedTenantId} />
+}
+
+// Main application with React Router.
 function App() {
   return (
     <Routes>
@@ -113,17 +162,6 @@ function App() {
       <Route path="*" element={<NotFound />} />
     </Routes>
   )
-}
-
-// Read and validate tenant ID from URL
-function TenantRoute() {
-  const { tenantId } = useParams()
-
-  if (!validateTenantId(tenantId || '')) {
-    return <InvalidTenant />
-  }
-
-  return <TenantHome tenantId={tenantId} />
 }
 
 export default App
