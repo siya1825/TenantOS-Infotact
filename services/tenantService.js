@@ -1,11 +1,10 @@
 
-const Tenant = require("../models/Tenant");
-
-// Find tenant using subdomain
-const findTenantBySubdomain = async (subdomain) => {
-  if (!subdomain) {
+const findTenantBySubdomain = async (subdomain, TenantModel) => {
+  if (!subdomain || !subdomain.trim()) {
     throw new Error("Subdomain is required");
   }
+
+  const Tenant = TenantModel || require("../models/Tenant");
 
   const tenant = await Tenant.findOne({
     subdomain: subdomain.toLowerCase().trim()

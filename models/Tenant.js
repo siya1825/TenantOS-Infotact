@@ -1,5 +1,6 @@
 
 const mongoose = require("mongoose");
+const masterConnection = require("../backend/config/masterDb");
 
 const tenantSchema = new mongoose.Schema(
   {
@@ -49,6 +50,8 @@ const tenantSchema = new mongoose.Schema(
   }
 );
 
-module.exports =
-  mongoose.models.Tenant ||
-  mongoose.model("Tenant", tenantSchema);
+const Tenant =
+  masterConnection.models.Tenant ||
+  masterConnection.model("Tenant", tenantSchema);
+
+module.exports = Tenant;
