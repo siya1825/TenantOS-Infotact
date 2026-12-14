@@ -1,50 +1,106 @@
+
 # TenantOS – Master Database Design
 
 ## 1. Module Name
 Master Database Mapping
 
 ## 2. Project Overview
-TenantOS is a multi-tenant B2B SaaS application that allows multiple businesses to use one application while keeping their data separate.
+TenantOS is a multi-tenant B2B SaaS application. Multiple organizations use one application, while each organization stores its data in a separate MongoDB database.
 
-## 3. Objective
-The Master Database Mapping module maintains tenant information and helps the backend identify the correct tenant.
+## 3. Architecture
+TenantOS follows the Database-per-Tenant architecture.
 
-## 4. Proposed Tenant Fields
+- One common MongoDB Atlas cluster is used.
+- A Master Database stores tenant information and database mappings.
+- Each organization has its own separate tenant database.
+- The Master Database maps each subdomain to its corresponding database name.
+- Tenant data must remain isolated from other tenants.
+
+Example:
+
+- Master Database: `tenantOS_master`
+- Organization A database: `tenant_companyA`
+- Organization B database: `tenant_companyB`
+
+## 4. Master Database Responsibilities
+The Master Database is responsible for:
+
+- Storing tenant information.
+- Mapping subdomains to database names.
+- Checking tenant status.
+- Providing tenant details to the backend.
+- Helping the backend identify the correct tenant database.
+
+## 5. Tenant Collection Schema
+
+Collection name: `tenants`
 
 | Field | Description |
 |---|---|
 | tenantId | Unique tenant identifier |
-| tenantName | Company name |
-| subdomain | Unique company subdomain |
+| organizationName | Organization name |
+| subdomain | Unique organization subdomain |
+| databaseName | Name of the tenant's separate database |
 | status | Active or inactive |
-| createdAt | Tenant creation date |
-| updatedAt | Last update date |
+| plan | Subscription plan |
+| createdAt | Automatically generated creation date |
+| updatedAt | Automatically generated update date |
 
-## 5. Main Responsibilities
-- Maintain tenant information.
-- Identify tenants using subdomains.
-- Retrieve tenant details.
-- Validate tenant status.
-- Support backend integration.
-- Help maintain tenant data isolation.
+The `createdAt` and `updatedAt` fields are managed through Mongoose timestamps.
 
-## 6. Proposed Workflow
-1. A user accesses the application using a company subdomain.
-2. The Express backend receives the tenant identifier.
-3. The backend looks up the tenant in the Master Database.
-4. The tenant information and status are validated.
-5. The backend accesses the correct tenant data according to the agreed architecture.
+## 6. Tenant Lookup Workflow
 
-## 7. Pending Team Decisions
-- Database-per-tenant or shared database.
-- MongoDB Atlas configuration.
-- Final tenant schema.
-- Backend connection structure.
-- Tenant identification and API contract.
+1. A user accesses TenantOS using an organization subdomain.
+2. The Express backend identifies the subdomain.
+3. The backend passes the subdomain to the Master Database Mapping service.
+4. The service searches the Master Database's `tenants` collection.
+5. It checks whether the tenant exists and is active.
+6. The service returns the tenant details, including `databaseName`.
+7. The backend uses the database name to connect to the corresponding tenant database.
 
-## 8. Technologies
-- MongoDB
+## 7. Tenant Database Mapping
+
+Each tenant has a separate database.
+
+Example:
+
+| Subdomain | Database Name |
+|---|---|
+| companyA | tenant_companyA |
+| companyB | tenant_companyB |
+
+The database name retrieved from the Master Database determines which tenant database the backend should use.
+
+## 8. Mongoose Connection Pooling Plan
+
+Target: 23 December
+
+- Maintain a separate Mongoose connection for each tenant database.
+- Use the database name retrieved from the Master Database.
+- Reuse an existing connection for the same tenant instead of creating a new connection for every request.
+- Maintain a connection cache mapped by tenant database name.
+- Keep Master Database operations separate from tenant database operations.
+- Use tenant-specific models and connections for tenant data.
+- Never use one tenant's connection to query another tenant's data.
+- Handle connection errors and inactive tenant requests safely.
+
+## 9. Basic Test Cases
+
+1. Existing active tenant: return tenant details and database name.
+2. Non-existing tenant: return a tenant-not-found error.
+3. Inactive tenant: reject access with an inactive-tenant error.
+
+## 10. Technologies
+
+- MongoDB Atlas
 - Node.js
 - Express.js
 - Mongoose
+- JavaScript
 - Git and GitHub
+
+## 11. Current Module Scope
+
+The Master Database Mapping module includes tenant schema design, subdomain-based tenant lookup, and basic test cases.
+
+Connection pooling and tenant isolation implementation are planned for the next development phase, targeted for 23 December.
