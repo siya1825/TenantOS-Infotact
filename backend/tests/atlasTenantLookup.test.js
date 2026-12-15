@@ -1,26 +1,46 @@
-const { findTenantBySubdomain } = require("../services/tenantService");
+
+const assert = require("node:assert/strict");
+
+const {
+  findTenantBySubdomain
+} = require("../services/tenantService");
+
 const Tenant = require("../models/Tenant");
 
 async function runTests() {
   try {
-    // Test active tenant
-    const activeTenant = await findTenantBySubdomain("companya");
+    console.log("Starting Atlas tenant integration tests...\n");
 
-    console.log("\nACTIVE TENANT TEST PASSED");
+    // Test 1: Active tenant lookup
+    const activeTenant = await findTenantBySubdomain(
+      "companya",
+      Tenant
+    );
+
+    assert.equal(activeTenant.subdomain, "companya");
+    assert.equal(activeTenant.status, "active");
+    assert.equal(activeTenant.databaseName, "tenant_companyA");
+
+    console.log("PASS: Active tenant lookup");
     console.log("Organization:", activeTenant.organizationName);
     console.log("Database:", activeTenant.databaseName);
     console.log("Status:", activeTenant.status);
 
-    // Test inactive tenant
-    try {
-      await findTenantBySubdomain("companyb");
-      console.log("ERROR: Inactive tenant was accepted");
-    } catch (error) {
-      console.log("\nINACTIVE TENANT TEST:");
-      console.log("Expected:", error.message);
-    }
+    // Test 2: Inactive tenant must be rejected
+    await assert.rejects(
+      () => findTenantBySubdomain("companyb", Tenant),
+      (error) => error.message === "Tenant is inactive",
+      "Inactive tenant should be rejected"
+    );
+
+    console.log("\nPASS: Inactive tenant rejection");
+
+    console.log("\nAll Atlas integration tests passed!");
   } catch (error) {
-    console.error("Test failed:", error.message);
+    console.error("\nATLAS INTEGRATION TEST FAILED:");
+    console.error(error);
+
+    process.exitCode = 1;
   } finally {
     await Tenant.db.close();
   }
