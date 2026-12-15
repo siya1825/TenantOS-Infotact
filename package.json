@@ -1,0 +1,23 @@
+{
+  "name": "tenantos",
+  "version": "1.0.0",
+  "description": "Multi-Tenant B2B SaaS Architecture – MERN Stack Project\r # TenantOS",
+  "main": "index.js",
+  "scripts": {
+"test": "node --test"
+},  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/siyadhamija80-dotcom/TenantOS.git"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "bugs": {
+    "url": "https://github.com/siyadhamija80-dotcom/TenantOS/issues"
+  },
+  "homepage": "https://github.com/siyadhamija80-dotcom/TenantOS#readme",
+  "dependencies": {
+    "dotenv": "^18.0.10",
+    "mongoose": "^9.13.5"
+  }
+}

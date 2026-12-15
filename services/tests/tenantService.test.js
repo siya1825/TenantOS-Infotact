@@ -76,3 +76,25 @@ test("Convert uppercase subdomain to lowercase", async () => {
 
   assert.equal(result.subdomain, "companya");
 });
+
+test("Reject whitespace-only subdomains", async () => {
+  await assert.rejects(
+    findTenantBySubdomain("   "),
+    { message: "Subdomain is required" }
+  );
+});
+
+test("Reject non-string subdomains", async () => {
+  await assert.rejects(
+    findTenantBySubdomain(123),
+    { message: "Subdomain is required" }
+  );
+});
+
+test("Reject invalid subdomain formats", async () => {
+  await assert.rejects(
+    findTenantBySubdomain("company_a"),
+    { message: "Invalid subdomain" }
+  );
+});
+
