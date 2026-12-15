@@ -56,3 +56,31 @@ The project is being developed collaboratively using individual Git branches for
 ## Note
 
 This project is developed as part of the Infotact Solutions internship program.
+
+## Backend Development – Tenant Identification & Connection Management
+
+### Overview
+This module handles tenant identification and prepares the backend to connect each organization to its own separate database.
+
+### Responsibilities
+- Identify tenant subdomains using Express middleware.
+- Validate tenant IDs and reject invalid or reserved subdomains.
+- Prepare tenant-specific MongoDB database connections.
+- Reuse existing database connections through connection caching.
+- Support database-per-tenant architecture.
+
+### Current Implementation
+- Tenant identification middleware.
+- Subdomain validation.
+- Automated middleware tests (14 test cases passed).
+- Initial tenant database connection configuration.
+- Initial tenant connection service with connection caching.
+
+### Pending Work
+- Configure MongoDB Atlas connection credentials.
+- Integrate the Master Database mapping module.
+- Verify actual tenant database connections.
+- Test connection reuse and tenant isolation.
+
+**Note:** Tenant database connection and pooling functionality is currently under development and has not yet been verified against MongoDB Atlas.
+
