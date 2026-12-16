@@ -1,19 +1,33 @@
 
 const Tenant = require("../models/Tenant");
 
+const RESERVED_SUBDOMAINS = [
+    "www",
+    "admin",
+    "api",
+    "mail",
+    "ftp",
+    "support",
+    "dashboard"
+];
+
 const findTenantBySubdomain = async (subdomain, TenantModel = Tenant) => {
-    // Check whether subdomain is a valid string
     if (typeof subdomain !== "string" || !subdomain.trim()) {
         throw new Error("Subdomain is required");
     }
 
     const normalizedSubdomain = subdomain.trim().toLowerCase();
 
-    // Validate subdomain format (2–50 characters)
+    // Validate subdomain format: 2–50 characters
     const validSubdomain = /^[a-z0-9](?:[a-z0-9-]{0,48}[a-z0-9])$/;
 
     if (!validSubdomain.test(normalizedSubdomain)) {
         throw new Error("Invalid subdomain");
+    }
+
+    // Reject reserved subdomains
+    if (RESERVED_SUBDOMAINS.includes(normalizedSubdomain)) {
+        throw new Error("Invalid or reserved subdomain");
     }
 
     // Find tenant in Master Database

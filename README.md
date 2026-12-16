@@ -57,30 +57,41 @@ The project is being developed collaboratively using individual Git branches for
 
 This project is developed as part of the Infotact Solutions internship program.
 
+
 ## Backend Development – Tenant Identification & Connection Management
 
 ### Overview
-This module handles tenant identification and prepares the backend to connect each organization to its own separate database.
 
-### Responsibilities
-- Identify tenant subdomains using Express middleware.
-- Validate tenant IDs and reject invalid or reserved subdomains.
-- Prepare tenant-specific MongoDB database connections.
-- Reuse existing database connections through connection caching.
-- Support database-per-tenant architecture.
+The backend identifies tenants through their subdomains and connects each organization to its respective MongoDB database using the Master Database mapping.
 
-### Current Implementation
+### Completed Work
+
+- Express server setup and health check API.
 - Tenant identification middleware.
-- Subdomain validation.
-- Automated middleware tests (14 test cases passed).
-- Initial tenant database connection configuration.
-- Initial tenant connection service with connection caching.
+- Subdomain validation and reserved subdomain rejection.
+- Master Database connection using MongoDB Atlas.
+- Tenant model and tenant lookup service.
+- Tenant database connection configuration.
+- Tenant connection caching for connection reuse.
+- Express API integration for tenant identification and database connection.
+- Automated middleware and database connection tests.
+- Active and inactive tenant lookup verification.
+
+### Testing
+
+- Verified MongoDB Atlas Master Database connection.
+- Verified active tenant lookup.
+- Verified inactive tenant rejection.
+- Verified active tenant database connection.
+- Tested tenant middleware with valid and invalid subdomains.
 
 ### Pending Work
-- Configure MongoDB Atlas connection credentials.
-- Integrate the Master Database mapping module.
-- Verify actual tenant database connections.
-- Test connection reuse and tenant isolation.
 
-**Note:** Tenant database connection and pooling functionality is currently under development and has not yet been verified against MongoDB Atlas.
+- Complete active-tenant data isolation testing.
+- Verify that one tenant cannot access another tenant's data.
+- Further improve connection pooling and tenant-specific API handling.
+- Implement tenant-specific branding and frontend integration.
 
+### Current Status
+
+Initial backend tenant identification, Master Database mapping and tenant database connection functionality have been implemented and tested. Active-tenant data isolation testing remains pending.
