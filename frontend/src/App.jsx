@@ -1,9 +1,8 @@
 
-import { useState } from 'react'
-import { Routes, Route, useParams } from 'react-router-dom'
+import { Routes, Route } from 'react-router-dom'
 import './App.css'
 
-// Keep these rules the same as the backend middleware.
+// Reserved subdomains (same as backend)
 const RESERVED_SUBDOMAINS = [
   'www',
   'admin',
@@ -11,20 +10,18 @@ const RESERVED_SUBDOMAINS = [
   'mail',
   'ftp',
   'support',
-  'dashboard',
+  'dashboard'
 ]
 
-// Validate tenant ID using the backend's current rules.
+// Validate tenant ID
 function validateTenantId(tenantId) {
-  if (!tenantId) {
+  if (typeof tenantId !== 'string') {
     return false
   }
 
-  if (tenantId.length < 2 || tenantId.length > 50) {
-    return false
-  }
-
-  const tenantPattern = /^[a-z0-9-]+$/
+  // Allow only 2–50 lowercase letters, numbers and hyphens.
+  // Hyphens cannot appear at the beginning or end.
+  const tenantPattern = /^[a-z0-9](?:[a-z0-9-]{0,48}[a-z0-9])$/
 
   if (!tenantPattern.test(tenantId)) {
     return false
@@ -37,38 +34,45 @@ function validateTenantId(tenantId) {
   return true
 }
 
-// Detect tenant from the browser hostname.
+// Detect tenant from browser hostname
 function getTenantFromHostname() {
-  const hostname = window.location.hostname.toLowerCase()
+  const host = window.location.host.toLowerCase()
+  const hostname = host.split(':')[0]
 
-  if (hostname === 'localhost' || hostname === '127.0.0.1') {
+  // Main local development page
+  if (
+    hostname === 'localhost' ||
+    hostname === '127.0.0.1' ||
+    hostname === 'tenantos.com'
+  ) {
     return { status: 'local' }
   }
 
   let tenantId = null
 
+  // Local development: companya.localhost
   if (hostname.endsWith('.localhost')) {
-    const subdomain = hostname.slice(0, -'.localhost'.length)
+    tenantId = hostname.slice(0, -'.localhost'.length)
 
-    if (subdomain.includes('.')) {
+    // Reject nested subdomains
+    if (tenantId.includes('.')) {
       return { status: 'invalid' }
     }
+  }
 
-    tenantId = subdomain
-  } else {
-    const domainSuffix = '.tenantos.com'
+  // Production: companya.tenantos.com
+  else if (hostname.endsWith('.tenantos.com')) {
+    tenantId = hostname.slice(0, -'.tenantos.com'.length)
 
-    if (!hostname.endsWith(domainSuffix)) {
+    // Reject nested subdomains
+    if (tenantId.includes('.')) {
       return { status: 'invalid' }
     }
+  }
 
-    const subdomain = hostname.slice(0, -domainSuffix.length)
-
-    if (subdomain.includes('.')) {
-      return { status: 'invalid' }
-    }
-
-    tenantId = subdomain
+  // Reject unknown domains
+  else {
+    return { status: 'invalid' }
   }
 
   if (!validateTenantId(tenantId)) {
@@ -77,73 +81,23 @@ function getTenantFromHostname() {
 
   return {
     status: 'valid',
-    tenantId,
+    tenantId
   }
 }
 
-// Nisha's Login UI integrated with tenant routing.
-function Login({ tenantId }) {
-  const [showPassword, setShowPassword] = useState(false)
-
+// Tenant page
+function TenantHome({ tenantId }) {
   return (
-    <main className="login-container">
-      <div className="login-box">
-        <h1>TenantOS</h1>
-        <h2>Welcome Back</h2>
-        <p>{tenantId} Login</p>
-
-        <form onSubmit={(event) => event.preventDefault()}>
-          <label htmlFor="email">Email Address</label>
-          <input
-            id="email"
-            type="email"
-            placeholder="Enter your email"
-            required
-          />
-
-          <label htmlFor="password">Password</label>
-
-          <div className="password-wrapper">
-            <input
-              id="password"
-              type={showPassword ? 'text' : 'password'}
-              placeholder="Enter your password"
-              required
-            />
-
-            <button
-              type="button"
-              className="toggle-password"
-              onClick={() => setShowPassword(!showPassword)}
-            >
-              {showPassword ? 'Hide' : 'Show'}
-            </button>
-          </div>
-
-          <div className="login-options">
-            <label>
-              <input type="checkbox" />
-              Remember Me
-            </label>
-
-            <a href="#forgot">Forgot Password?</a>
-          </div>
-
-          <button type="submit" className="login-button">
-            Login
-          </button>
-        </form>
-      </div>
+    <main className="page">
+      <h1>Welcome to TenantOS</h1>
+      <h2>Tenant: {tenantId}</h2>
+      <p>Your organization has been identified successfully.</p>
+      <p>Tenant login interface will be displayed here.</p>
     </main>
   )
 }
 
-// Display Login UI for a valid tenant.
-function TenantHome({ tenantId }) {
-  return <Login tenantId={tenantId} />
-}
-
-// Display an error for an invalid tenant.
+// Invalid tenant page
 function InvalidTenant() {
   return (
     <main className="page">
@@ -154,7 +108,7 @@ function InvalidTenant() {
   )
 }
 
-// Display the main page or tenant workspace.
+// Main home page
 function Home() {
   const tenant = getTenantFromHostname()
 
@@ -177,7 +131,7 @@ function Home() {
   )
 }
 
-// Display a page for unknown routes.
+// Handle unknown routes
 function NotFound() {
   return (
     <main className="page">
@@ -187,24 +141,11 @@ function NotFound() {
   )
 }
 
-// Handle tenant routes.
-function TenantRoute() {
-  const { tenantId } = useParams()
-  const normalizedTenantId = (tenantId || '').toLowerCase()
-
-  if (!validateTenantId(normalizedTenantId)) {
-    return <InvalidTenant />
-  }
-
-  return <TenantHome tenantId={normalizedTenantId} />
-}
-
-// Main application with React Router.
+// Main application
 function App() {
   return (
     <Routes>
       <Route path="/" element={<Home />} />
-      <Route path="/tenant/:tenantId" element={<TenantRoute />} />
       <Route path="*" element={<NotFound />} />
     </Routes>
   )
