@@ -3,6 +3,30 @@ import './App.css'
 
 function App() {
   const [showPassword, setShowPassword]= useState(false)
+  const [error, setError] = useState("")
+  const handleSubmit = (e) => {
+  e.preventDefault()
+  setError("")
+
+  const email = e.target.email.value
+  const password = e.target.password.value
+
+  if (!email || !password) {
+    setError("Please fill all fields")
+    return
+  }
+
+  if (!email.includes("@")) {
+    setError("Please enter a valid email")
+    return
+  }
+  if (password.length < 6) {
+  setError("Password must be at least 6 characters")
+  return
+}
+
+  setError("Login successful!")
+}
   return (
     <div className="login-container">
       <div className="login-box">
@@ -10,13 +34,19 @@ function App() {
       <h2>Welcome Back</h2>
       <p>ABC Company Login</p>
 
-      <form>
+      <form onSubmit={handleSubmit}>
          <label>Email Address</label>
-          <input type="email" placeholder="Enter your email required"/>
+          <input
+         type="email"
+         name="email"
+         placeholder="Enter your email"
+         required
+         />
           
           <label>Password</label>
           <div className="password-wrapper">
       <input type={showPassword ? "text" :"password" }
+      name="password"
       placeholder="Enter your password" required/>
   
     <button type="button"
@@ -35,6 +65,7 @@ function App() {
     <button type="submit" className="login-button">
       login
     </button>
+    {error && <p>{error}</p>}
     </form>
     </div>
     </div>
