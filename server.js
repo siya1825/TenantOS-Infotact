@@ -4,6 +4,10 @@ require("dotenv").config();
 
 const tenantMiddleware = require("./middleware/tenantMiddleware");
 
+const {
+    connectTenantBySubdomain
+} = require("./backend/services/tenantConnectionService");
+
 const app = express();
 
 app.use(express.json());
@@ -16,13 +20,45 @@ app.get("/", (req, res) => {
     });
 });
 
-// Tenant detection API
-app.get("/api/tenant", tenantMiddleware, (req, res) => {
-    res.status(200).json({
-        success: true,
-        tenantId: req.tenantId,
-        message: "Tenant identified successfully"
-    });
+// Tenant identification and database connection
+app.get("/api/tenant", tenantMiddleware, async (req, res) => {
+    try {
+        const { tenant, connection } =
+            await connectTenantBySubdomain(req.tenantId);
+
+        res.status(200).json({
+            success: true,
+            tenantId: tenant.subdomain,
+            organizationName: tenant.organizationName,
+            databaseName: connection.name,
+            message: "Tenant identified and database connected successfully"
+        });
+
+    } catch (error) {
+        console.error("Tenant connection error:", error.message);
+
+        if (error.message === "Tenant not found") {
+            return res.status(404).json({
+                success: false,
+                message: "Tenant not found"
+            });
+        }
+
+        if (
+            error.message === "Tenant is inactive" ||
+            error.message === "Invalid or inactive tenant"
+        ) {
+            return res.status(403).json({
+                success: false,
+                message: "Tenant is inactive or unavailable"
+            });
+        }
+
+        res.status(500).json({
+            success: false,
+            message: "Unable to connect to tenant database"
+        });
+    }
 });
 
 // Handle unknown routes
