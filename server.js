@@ -9,8 +9,10 @@ const {
 } = require("./backend/services/tenantConnectionService");
 
 const app = express();
+const tenantProjectRoutes = require("./backend/routes/tenantProjectRoutes");
 
 app.use(express.json());
+app.use("/api/projects", tenantProjectRoutes);
 
 // Backend health check
 app.get("/", (req, res) => {

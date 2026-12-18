@@ -95,27 +95,39 @@ The backend identifies tenants through their subdomains and connects each organi
 ### Current Status
 
 Initial backend tenant identification, Master Database mapping and tenant database connection functionality have been implemented and tested. Active-tenant data isolation testing remains pending.
-#### Week 2 – Backend Development
 
-**Completed Work:**
-- Implemented tenant database connection management.
-- Configured MongoDB connection pooling using `maxPoolSize: 10`.
-- Implemented connection caching to reuse existing tenant database connections.
-- Added support for handling concurrent requests for the same tenant.
-- Added connection validation and retry handling when a connection fails.
-- Added automated tests for connection reuse, concurrent requests, tenant separation, inactive tenants, and failed connection retries.
+## Week 2 – Tenant Database Isolation and Project APIs
 
-**Testing Results:**
-- All 22 automated tests passed.
-- Master database connection verified.
-- Active and inactive tenant lookup verified.
-- Tenant database connection verified.
-- Tenant middleware validation verified.
-- Connection reuse and concurrent request handling verified.
+### Backend Implementation
 
-**Pending Work:**
-- Tenant-specific Mongoose models.
-- Tenant-specific APIs and CRUD operations.
-- Actual tenant data isolation.
-- Cross-tenant access prevention and security testing.
-- JWT-based tenant security audit after authentication integration.
+The following features have been implemented:
+
+- Configured Mongoose tenant database connections.
+- Added connection pooling with a maximum pool size of 10.
+- Implemented tenant database connection caching and reuse.
+- Added handling for concurrent database connection requests.
+- Added connection validation and retry handling after failed connections.
+- Created a tenant-specific Project model.
+- Implemented APIs to create and retrieve projects from individual tenant databases.
+
+### Project APIs
+
+| Method | Endpoint | Description |
+|---|---|---|
+| GET | `/api/tenant` | Identifies the tenant and connects its database. |
+| POST | `/api/projects` | Creates a project in the current tenant database. |
+| GET | `/api/projects` | Retrieves projects from the current tenant database. |
+
+### Testing
+
+- Verified successful tenant identification for Company A.
+- Successfully connected to Company A's tenant database.
+- Tested project creation and retrieval.
+- Verified that inactive tenant access is rejected.
+- Existing automated backend tests: 22 passed.
+
+### Pending Work
+
+- Complete Company A and Company B data isolation testing.
+- Verify that one tenant cannot retrieve another tenant's projects.
+- Complete integration and security testing.

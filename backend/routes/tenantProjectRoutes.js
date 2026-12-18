@@ -1,0 +1,115 @@
+
+const express = require("express");
+
+const tenantMiddleware = require("../../middleware/tenantMiddleware");
+
+const {
+    connectTenantBySubdomain
+} = require("../services/tenantConnectionService");
+
+const getTenantProjectModel = require("../models/TenantProject");
+
+const router = express.Router();
+
+// Middleware to identify tenant and connect its database
+async function tenantDatabaseMiddleware(req, res, next) {
+    try {
+        const { tenant, connection } =
+            await connectTenantBySubdomain(req.tenantId);
+
+        req.tenant = tenant;
+        req.tenantConnection = connection;
+
+        next();
+
+    } catch (error) {
+        console.error("Tenant database error:", error.message);
+
+        if (error.message === "Tenant not found") {
+            return res.status(404).json({
+                success: false,
+                message: "Tenant not found"
+            });
+        }
+
+        if (
+            error.message === "Tenant is inactive" ||
+            error.message === "Invalid or inactive tenant"
+        ) {
+            return res.status(403).json({
+                success: false,
+                message: "Tenant is inactive or unavailable"
+            });
+        }
+
+        return res.status(500).json({
+            success: false,
+            message: "Unable to connect to tenant database"
+        });
+    }
+}
+
+// Apply tenant identification and database connection
+router.use(tenantMiddleware);
+router.use(tenantDatabaseMiddleware);
+
+// Create a project in the current tenant database
+router.post("/", async (req, res) => {
+    try {
+        const { name, description } = req.body;
+
+        if (!name || typeof name !== "string" || !name.trim()) {
+            return res.status(400).json({
+                success: false,
+                message: "Project name is required"
+            });
+        }
+
+        const Project = getTenantProjectModel(req.tenantConnection);
+
+        const project = await Project.create({
+            name: name.trim(),
+            description:
+                typeof description === "string" ? description.trim() : ""
+        });
+
+        return res.status(201).json({
+            success: true,
+            message: "Project created successfully",
+            project
+        });
+
+    } catch (error) {
+        console.error("Create project error:", error.message);
+
+        return res.status(500).json({
+            success: false,
+            message: "Unable to create project"
+        });
+    }
+});
+
+// Get projects only from the current tenant database
+router.get("/", async (req, res) => {
+    try {
+        const Project = getTenantProjectModel(req.tenantConnection);
+
+        const projects = await Project.find().sort({ createdAt: -1 });
+
+        return res.status(200).json({
+            success: true,
+            count: projects.length,
+            projects
+        });
+
+    } catch (error) {
+        console.error("Get projects error:", error.message);
+
+        return res.status(500).json({
+            success: false,
+            message: "Unable to retrieve projects"
+        });
+    }
+});
+
+module.exports = router;
