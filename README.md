@@ -96,38 +96,43 @@ The backend identifies tenants through their subdomains and connects each organi
 
 Initial backend tenant identification, Master Database mapping and tenant database connection functionality have been implemented and tested. Active-tenant data isolation testing remains pending.
 
-## Week 2 – Tenant Database Isolation and Project APIs
+### Week 2 – Backend Tenant Isolation and Project API
 
-### Backend Implementation
+**1. Tenant Database Connection Management**
+- Implemented a reusable tenant database connection manager.
+- Configured MongoDB connection pooling using `maxPoolSize: 10`.
+- Added connection caching to reuse existing tenant database connections.
+- Implemented concurrent request handling to avoid creating duplicate connections.
+- Added connection validation and retry handling for failed connections.
+- Ensured different tenants use separate database connections.
 
-The following features have been implemented:
+**2. Tenant-Specific Project APIs**
+- Created a tenant-specific `TenantProject` model.
+- Configured project models to use their respective tenant database connections.
+- Implemented API to create projects in the current tenant database.
+- Implemented API to retrieve projects from the current tenant database.
+- Added project name validation and error handling.
 
-- Configured Mongoose tenant database connections.
-- Added connection pooling with a maximum pool size of 10.
-- Implemented tenant database connection caching and reuse.
-- Added handling for concurrent database connection requests.
-- Added connection validation and retry handling after failed connections.
-- Created a tenant-specific Project model.
-- Implemented APIs to create and retrieve projects from individual tenant databases.
+**3. Tenant Data Isolation**
+- Verified that Company A and Company B use separate tenant databases.
+- Created and retrieved projects independently for both tenants.
+- Confirmed that Company A can only retrieve its own projects.
+- Confirmed that Company B can only retrieve its own projects.
+- Verified that creating a project for one tenant does not affect the other tenant's data.
 
-### Project APIs
+**4. Automated Testing**
+- Added `tenantProjectIsolation.test.js`.
+- Tested separate project models for different tenants.
+- Tested project model reuse for the same tenant.
+- Tested missing tenant database connection handling.
+- Tested inactive tenant database connection handling.
+- Existing middleware, tenant lookup and database connection tests also passed.
 
-| Method | Endpoint | Description |
-|---|---|---|
-| GET | `/api/tenant` | Identifies the tenant and connects its database. |
-| POST | `/api/projects` | Creates a project in the current tenant database. |
-| GET | `/api/projects` | Retrieves projects from the current tenant database. |
+**Final Backend Test Results**
+- Total automated tests: 26
+- Passed: 26
+- Failed: 0
 
-### Testing
+**Status:** Week 2 backend tenant connection management, project APIs and tenant isolation testing completed successfully.
 
-- Verified successful tenant identification for Company A.
-- Successfully connected to Company A's tenant database.
-- Tested project creation and retrieval.
-- Verified that inactive tenant access is rejected.
-- Existing automated backend tests: 22 passed.
-
-### Pending Work
-
-- Complete Company A and Company B data isolation testing.
-- Verify that one tenant cannot retrieve another tenant's projects.
-- Complete integration and security testing.
+**Pending:** JWT-based authentication and cross-tenant authorization security audit.
