@@ -5,6 +5,10 @@ import './Login.css'
 
 function Login({ tenantName = 'Your Organization' }) {
   const { theme } = useTheme()
+  const [darkMode, setDarkMode] = useState(false)
+  const toggleTheme = () => {
+  setDarkMode(!darkMode)
+  }
 
   const [showPassword, setShowPassword] = useState(false)
   const [error, setError] = useState('')
@@ -17,12 +21,12 @@ function Login({ tenantName = 'Your Organization' }) {
     const email = e.target.email.value.trim()
     const password = e.target.password.value
 
+    const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
+
     if (!email || !password) {
       setError('Please fill all fields')
       return
     }
-
-    const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 
     if (!emailPattern.test(email)) {
       setError('Please enter a valid email address')
@@ -36,91 +40,183 @@ function Login({ tenantName = 'Your Organization' }) {
 
     setError('Authentication is not connected yet.')
   }
-
   return (
-    <div className="login-container">
-      <div className="login-box">
+  <div
+  className={`login-container ${darkMode ? 'dark-mode' : ''}`}
+  style={{ '--tenant-color': theme.primaryColor }}
+>
+  <button
+  type="button"
+  className="theme-toggle"
+  onClick={toggleTheme}
+>
+  {darkMode ? '☀️ Light Mode' : '🌙 Dark Mode'}
+</button>
 
-        {theme.logo && (
-          <img
-            src={theme.logo}
-            alt={`${tenantName} logo`}
-            className="tenant-logo"
-          />
-        )}
+    <div className="login-layout">
 
-        <h1 style={{ color: theme.primaryColor }}>
-          TenantOS
-        </h1>
+        {/* Left Branding Section */}
+        <section className="brand-panel">
 
-        <h2>Welcome Back</h2>
-        <p>{tenantName} Login</p>
-
-        <form onSubmit={handleSubmit}>
-          <label htmlFor="email">Email Address</label>
-          <input
-            type="email"
-            id="email"
-            name="email"
-            placeholder="Enter your email"
-            required
-          />
-
-          <label htmlFor="password">Password</label>
-
-          <div className="password-wrapper">
-            <input
-              type={showPassword ? 'text' : 'password'}
-              id="password"
-              name="password"
-              placeholder="Enter your password"
-              required
-            />
-
-            <button
-              type="button"
-              className="toggle-password"
-              onClick={() => setShowPassword(!showPassword)}
-            >
-              {showPassword ? 'Hide' : 'Show'}
-            </button>
-          </div>
-
-          <div className="login-options">
-            <label className="remember-label">
-              <input
-                type="checkbox"
-                checked={rememberMe}
-                onChange={(e) => setRememberMe(e.target.checked)}
+          <div className="brand-top">
+            {theme.logo && (
+              <img
+                src={theme.logo}
+                alt={`${tenantName} logo`}
+                className="tenant-logo"
               />
-              Remember Me
-            </label>
+            )}
 
-            <button
-              type="button"
-              className="forgot-password"
-              onClick={() => setError('Forgot Password is not connected yet.')}
-            >
-              Forgot Password?
-            </button>
+            <span className="brand-name">TenantOS</span>
           </div>
 
-          <button
-            type="submit"
-            className="login-button"
-            style={{
-              background: theme.primaryColor,
-            }}
-          >
-            Login
-          </button>
+          <div className="brand-content">
+            <span className="brand-tag">SMART WORKSPACE PLATFORM</span>
 
-          {error && (
-            <p className="form-message" role="status">
-              {error}
+            <h1>
+              One workspace.
+              <br />
+              Endless possibilities.
+            </h1>
+
+            <p>
+              Manage your organization with a smarter,
+              simpler and more connected workspace.
             </p>
-          )}
-        </form>
+
+            <div className="brand-features">
+              <div className="feature-item">
+                <span className="feature-icon">✓</span>
+                Secure tenant management
+              </div>
+
+              <div className="feature-item">
+                <span className="feature-icon">✓</span>
+                Personalized workspace
+              </div>
+
+              <div className="feature-item">
+                <span className="feature-icon">✓</span>
+                One platform, better productivity
+              </div>
+            </div>
+          </div>
+
+          <div className="brand-footer">
+            © 2026 TenantOS. All rights reserved.
+          </div>
+        </section>
+
+        {/* Right Login Section */}
+        <section className="login-panel">
+
+          <div className="login-card">
+
+            <div className="mobile-brand">
+              <span>TenantOS</span>
+            </div>
+
+            <div className="login-heading">
+              <span className="welcome-tag">WELCOME BACK</span>
+
+              <h2>Sign in to your account</h2>
+
+              <p>
+                Access your {tenantName} workspace.
+              </p>
+            </div>
+
+            <form onSubmit={handleSubmit}>
+
+              <div className="form-group">
+                <label htmlFor="email">Email address</label>
+
+                <div className="input-wrapper">
+                  <span className="input-icon">✉</span>
+
+                  <input
+                    type="email"
+                    id="email"
+                    name="email"
+                    placeholder="name@company.com"
+                    autoComplete="email"
+                    required
+                  />
+                </div>
+              </div>
+
+              <div className="form-group">
+                <label htmlFor="password">Password</label>
+
+                <div className="input-wrapper">
+                  <span className="input-icon">⌑</span>
+
+                  <input
+                    type={showPassword ? 'text' : 'password'}
+                    id="password"
+                    name="password"
+                    placeholder="Enter your password"
+                    autoComplete="current-password"
+                    required
+                  />
+
+                  <button
+                    type="button"
+                    className="toggle-password"
+                    onClick={() => setShowPassword(!showPassword)}
+                    aria-label={showPassword ? 'Hide password' : 'Show password'}
+                  >
+                    {showPassword ? 'Hide' : 'Show'}
+                  </button>
+                </div>
+              </div>
+
+              <div className="login-options">
+                <label className="remember-label">
+                  <input
+                    type="checkbox"
+                    checked={rememberMe}
+                    onChange={(e) => setRememberMe(e.target.checked)}
+                  />
+                  <span>Remember me</span>
+                </label>
+
+                <button
+                  type="button"
+                  className="forgot-password"
+                  onClick={() => setError('Password reset is not connected yet.')}
+                >
+                  Forgot password?
+                </button>
+              </div>
+
+              <button
+                type="submit"
+                className="login-button"
+              >
+                Sign in
+                <span>→</span>
+              </button>
+
+              {error && (
+                <p className="form-message" role="alert">
+                  {error}
+                </p>
+              )}
+            </form>
+
+            <div className="security-note">
+              <span>♢</span>
+              Your workspace access is protected.
+            </div>
+
+          </div>
+
+          <p className="login-bottom">
+            Powered by <strong>TenantOS</strong>
+          </p>
+
+        </section>
       </div>
     </div>
   )
