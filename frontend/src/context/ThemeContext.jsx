@@ -3,10 +3,10 @@ import { createContext, useContext, useState } from 'react'
 const ThemeContext = createContext(null)
 
 export function ThemeProvider({ children }) {
-  const [theme, setTheme] = useState({
-    primaryColor: '#2563eb',
-    logo: '',
-  })
+ const [theme, setTheme] = useState({
+  primaryColor: '#2563eb',
+  logo: '',
+})
 
   return (
     <ThemeContext.Provider value={{ theme, setTheme }}>

@@ -1,8 +1,11 @@
 
 import { useState } from 'react'
+import { useTheme } from './context/ThemeContext.jsx'
 import './Login.css'
 
 function Login({ tenantName = 'Your Organization' }) {
+  const { theme } = useTheme()
+
   const [showPassword, setShowPassword] = useState(false)
   const [error, setError] = useState('')
   const [rememberMe, setRememberMe] = useState(false)
@@ -37,7 +40,19 @@ function Login({ tenantName = 'Your Organization' }) {
   return (
     <div className="login-container">
       <div className="login-box">
-        <h1>TenantOS</h1>
+
+        {theme.logo && (
+          <img
+            src={theme.logo}
+            alt={`${tenantName} logo`}
+            className="tenant-logo"
+          />
+        )}
+
+        <h1 style={{ color: theme.primaryColor }}>
+          TenantOS
+        </h1>
+
         <h2>Welcome Back</h2>
         <p>{tenantName} Login</p>
 
@@ -90,11 +105,21 @@ function Login({ tenantName = 'Your Organization' }) {
             </button>
           </div>
 
-          <button type="submit" className="login-button">
+          <button
+            type="submit"
+            className="login-button"
+            style={{
+              background: theme.primaryColor,
+            }}
+          >
             Login
           </button>
 
-          {error && <p className="form-message" role="status">{error}</p>}
+          {error && (
+            <p className="form-message" role="status">
+              {error}
+            </p>
+          )}
         </form>
       </div>
     </div>
