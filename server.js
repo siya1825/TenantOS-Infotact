@@ -28,13 +28,21 @@ app.get("/api/tenant", tenantMiddleware, async (req, res) => {
         const { tenant, connection } =
             await connectTenantBySubdomain(req.tenantId);
 
-        res.status(200).json({
-            success: true,
-            tenantId: tenant.subdomain,
-            organizationName: tenant.organizationName,
-            databaseName: connection.name,
-            message: "Tenant identified and database connected successfully"
-        });
+        
+res.status(200).json({
+    success: true,
+    tenantId: tenant.subdomain,
+    organizationName: tenant.organizationName,
+    databaseName: connection.name,
+
+    branding: {
+        logoUrl: tenant.branding?.logoUrl || "",
+        primaryColor: tenant.branding?.primaryColor || "#2563EB",
+        secondaryColor: tenant.branding?.secondaryColor || "#FFFFFF"
+    },
+
+    message: "Tenant identified and database connected successfully"
+});
 
     } catch (error) {
         console.error("Tenant connection error:", error.message);
@@ -71,9 +79,35 @@ app.use((req, res) => {
     });
 });
 
-// Start server
-const PORT = process.env.PORT || 5000;
+// Handle malformed JSON and other application errors
+app.use((err, req, res, next) => {
+    if (res.headersSent) {
+        return next(err);
+    }
 
-app.listen(PORT, () => {
-    console.log(`TenantOS server running on port ${PORT}`);
+    if (err instanceof SyntaxError && err.status === 400 && "body" in err) {
+        return res.status(400).json({
+            success: false,
+            message: "Invalid JSON request body"
+        });
+    }
+
+    console.error("Server error:", err.message);
+
+    return res.status(500).json({
+        success: false,
+        message: "Internal server error"
+    });
 });
+
+// Export app for automated testing
+module.exports = app;
+
+// Start server only when running this file directly
+if (require.main === module) {
+    const PORT = process.env.PORT || 5000;
+
+    app.listen(PORT, () => {
+        console.log(`TenantOS server running on port ${PORT}`);
+    });
+}

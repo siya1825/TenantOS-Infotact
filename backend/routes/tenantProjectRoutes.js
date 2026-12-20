@@ -48,29 +48,40 @@ async function tenantDatabaseMiddleware(req, res, next) {
         });
     }
 }
-
-// Apply tenant identification and database connection
+// Apply tenant identification to all project routes
 router.use(tenantMiddleware);
-router.use(tenantDatabaseMiddleware);
 
 // Create a project in the current tenant database
-router.post("/", async (req, res) => {
+router.post("/", tenantDatabaseMiddleware, async (req, res) => {
     try {
-        const { name, description } = req.body;
+        if (!req.body || typeof req.body !== "object" || Array.isArray(req.body)) {
+    return res.status(400).json({
+        success: false,
+        message: "Request body must be a valid JSON object"
+    });
+}
 
-        if (!name || typeof name !== "string" || !name.trim()) {
-            return res.status(400).json({
-                success: false,
-                message: "Project name is required"
-            });
-        }
+const { name, description } = req.body;
 
+if (!name || typeof name !== "string" || !name.trim()) {
+    return res.status(400).json({
+        success: false,
+        message: "Project name is required"
+    });
+}
+
+if (description !== undefined && typeof description !== "string") {
+    return res.status(400).json({
+        success: false,
+        message: "Project description must be a string"
+    });
+}
         const Project = getTenantProjectModel(req.tenantConnection);
 
         const project = await Project.create({
             name: name.trim(),
-            description:
-                typeof description === "string" ? description.trim() : ""
+         description: description ? description.trim() : ""
+            
         });
 
         return res.status(201).json({
@@ -90,7 +101,7 @@ router.post("/", async (req, res) => {
 });
 
 // Get projects only from the current tenant database
-router.get("/", async (req, res) => {
+router.get("/", tenantDatabaseMiddleware, async (req, res) => {
     try {
         const Project = getTenantProjectModel(req.tenantConnection);
 
