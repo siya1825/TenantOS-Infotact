@@ -16,15 +16,15 @@ const findTenantBySubdomain = async (subdomain, TenantModel) => {
 
   const normalizedSubdomain = subdomain.trim().toLowerCase();
 
-  // Validate subdomain format
+  // Match tenant middleware rules: 2 to 50 characters
   if (
-    normalizedSubdomain.length > 63 ||
+    normalizedSubdomain.length < 2 ||
+    normalizedSubdomain.length > 50 ||
     !/^[a-z0-9](?:[a-z0-9-]*[a-z0-9])?$/.test(normalizedSubdomain)
   ) {
     throw new Error("Invalid subdomain");
   }
 
-  // Reject reserved subdomains
   if (reservedSubdomains.includes(normalizedSubdomain)) {
     throw new Error("Reserved subdomain");
   }
