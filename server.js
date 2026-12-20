@@ -1,3 +1,4 @@
+
 const express = require("express");
 require("dotenv").config();
 
@@ -36,10 +37,12 @@ app.get("/api/tenant", tenantMiddleware, async (req, res, next) => {
             secondaryColor: tenant.branding?.secondaryColor || "#FFFFFF"
         };
 
+        // Return tenant details
         res.status(200).json({
             success: true,
             tenantId: req.tenantId,
             organizationName: tenant.organizationName,
+            databaseName: tenant.databaseName,
             branding,
             message: "Tenant connected successfully"
         });

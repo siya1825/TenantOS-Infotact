@@ -124,3 +124,29 @@ test("Allow custom tenant branding settings", () => {
   assert.equal(tenant.branding.primaryColor, "#FF0000");
   assert.equal(tenant.branding.secondaryColor, "#000000");
 });
+test("Reject reserved subdomains", async () => {
+  const model = createMockModel(activeTenant);
+
+  await assert.rejects(
+    findTenantBySubdomain("admin", model),
+    /Reserved subdomain/
+  );
+});
+
+test("Reject invalid subdomain formats", async () => {
+  const model = createMockModel(activeTenant);
+
+  await assert.rejects(
+    findTenantBySubdomain("-company", model),
+    /Invalid subdomain/
+  );
+});
+
+test("Reject subdomains containing spaces", async () => {
+  const model = createMockModel(activeTenant);
+
+  await assert.rejects(
+    findTenantBySubdomain("company a", model),
+    /Invalid subdomain/
+  );
+});

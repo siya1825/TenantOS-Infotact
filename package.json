@@ -4,8 +4,9 @@
   "description": "Multi-Tenant B2B SaaS Architecture - MERN Stack Project",
   "main": "index.js",
   "scripts": {
-    "test": "node --test"
-  },
+  "start": "node server.js",
+  "test": "node --test"
+},
   "repository": {
     "type": "git",
     "url": "https://github.com/siya1825/TenantOS-Infotact.git"
