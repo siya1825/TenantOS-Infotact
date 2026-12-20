@@ -42,6 +42,21 @@ const tenantSchema = new mongoose.Schema(
       type: String,
       required: true,
       trim: true
+    },
+
+    branding: {
+      logoUrl: {
+        type: String,
+        default: ""
+      },
+      primaryColor: {
+        type: String,
+        default: "#2563EB"
+      },
+      secondaryColor: {
+        type: String,
+        default: "#FFFFFF"
+      }
     }
   },
   {

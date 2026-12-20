@@ -36,11 +36,13 @@ async function runTests() {
     console.log("\nPASS: Inactive tenant rejection");
 
     console.log("\nAll Atlas integration tests passed!");
+
   } catch (error) {
     console.error("\nATLAS INTEGRATION TEST FAILED:");
     console.error(error);
 
     process.exitCode = 1;
+
   } finally {
     await Tenant.db.close();
   }

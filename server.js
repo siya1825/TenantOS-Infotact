@@ -1,4 +1,3 @@
-
 const express = require("express");
 require("dotenv").config();
 
@@ -30,10 +29,18 @@ app.get("/api/tenant", tenantMiddleware, async (req, res, next) => {
         req.tenant = tenant;
         req.tenantConnection = connection;
 
+        // Get tenant branding settings
+        const branding = {
+            logoUrl: tenant.branding?.logoUrl || "",
+            primaryColor: tenant.branding?.primaryColor || "#2563EB",
+            secondaryColor: tenant.branding?.secondaryColor || "#FFFFFF"
+        };
+
         res.status(200).json({
             success: true,
             tenantId: req.tenantId,
             organizationName: tenant.organizationName,
+            branding,
             message: "Tenant connected successfully"
         });
 
@@ -81,5 +88,5 @@ app.use((req, res) => {
 const PORT = process.env.PORT || 5000;
 
 app.listen(PORT, () => {
-    console.log(`TenantOS server running on port ${PORT}`);
+    console.log("TenantOS server running on port " + PORT);
 });
