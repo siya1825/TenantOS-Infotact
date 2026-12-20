@@ -1,6 +1,7 @@
 
 import { Routes, Route } from 'react-router-dom'
 import './App.css'
+import { useTheme } from './context/ThemeContext'
 
 // Reserved subdomains (same as backend)
 const RESERVED_SUBDOMAINS = [
@@ -54,7 +55,6 @@ function getTenantFromHostname() {
   if (hostname.endsWith('.localhost')) {
     tenantId = hostname.slice(0, -'.localhost'.length)
 
-    // Reject nested subdomains
     if (tenantId.includes('.')) {
       return { status: 'invalid' }
     }
@@ -64,7 +64,6 @@ function getTenantFromHostname() {
   else if (hostname.endsWith('.tenantos.com')) {
     tenantId = hostname.slice(0, -'.tenantos.com'.length)
 
-    // Reject nested subdomains
     if (tenantId.includes('.')) {
       return { status: 'invalid' }
     }
@@ -85,14 +84,46 @@ function getTenantFromHostname() {
   }
 }
 
-// Tenant page
+// Tenant page with API integration
 function TenantHome({ tenantId }) {
+  const { theme, tenant, loading, error } = useTheme()
+
+  if (loading) {
+    return (
+      <main className="page">
+        <h1>Loading Organization...</h1>
+        <p>Please wait while we fetch your organization details.</p>
+      </main>
+    )
+  }
+
+  if (error) {
+    return (
+      <main className="page">
+        <h1>Unable to Load Organization</h1>
+        <p>{error}</p>
+        <p>Tenant: {tenantId}</p>
+      </main>
+    )
+  }
+
   return (
     <main className="page">
-      <h1>Welcome to TenantOS</h1>
-      <h2>Tenant: {tenantId}</h2>
-      <p>Your organization has been identified successfully.</p>
-      <p>Tenant login interface will be displayed here.</p>
+      <h1>Welcome to {theme.companyName || tenantId}</h1>
+
+      <h2>Tenant: {tenant?.tenantId || tenantId}</h2>
+
+      <p>
+        Your organization has been identified successfully.
+      </p>
+
+      <p>
+        Organization: {theme.companyName || 'Not available'}
+      </p>
+
+      <p>
+        Database: {tenant?.databaseName || 'Not available'}
+      </p>
     </main>
   )
 }
