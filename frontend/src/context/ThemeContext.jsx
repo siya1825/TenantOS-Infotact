@@ -10,13 +10,17 @@ import { fetchTenantDetails } from '../services/tenantService'
 
 const ThemeContext = createContext(null)
 
-export function ThemeProvider({ children }) {
-  const [theme, setTheme] = useState({
-    primaryColor: '#2563eb',
-    logo: '',
-    companyName: '',
-  })
+const defaultTheme = {
+  primaryColor: '#2563eb',
+  primaryHover: '#1d4ed8',
+  backgroundColor: '#ffffff',
+  textColor: '#1f2937',
+  logo: '',
+  companyName: '',
+}
 
+export function ThemeProvider({ children }) {
+  const [theme, setTheme] = useState(defaultTheme)
   const [tenant, setTenant] = useState(null)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState(null)
@@ -41,10 +45,14 @@ export function ThemeProvider({ children }) {
 
         setTenant(data)
 
-        setTheme((prevTheme) => ({
-          ...prevTheme,
+        setTheme({
+          primaryColor: data.primaryColor || defaultTheme.primaryColor,
+          primaryHover: data.primaryHover || defaultTheme.primaryHover,
+          backgroundColor: data.backgroundColor || defaultTheme.backgroundColor,
+          textColor: data.textColor || defaultTheme.textColor,
+          logo: data.logo || '',
           companyName: data.organizationName || '',
-        }))
+        })
       } catch (err) {
         setError(err.message || 'Unable to fetch tenant details')
       } finally {
@@ -56,11 +64,13 @@ export function ThemeProvider({ children }) {
   }, [])
 
   useEffect(() => {
-    document.documentElement.style.setProperty(
-      '--primary-color',
-      theme.primaryColor
-    )
-  }, [theme.primaryColor])
+    const root = document.documentElement
+
+    root.style.setProperty('--primary-color', theme.primaryColor)
+    root.style.setProperty('--primary-hover', theme.primaryHover)
+    root.style.setProperty('--tenant-bg', theme.backgroundColor)
+    root.style.setProperty('--tenant-text', theme.textColor)
+  }, [theme])
 
   return (
     <ThemeContext.Provider
