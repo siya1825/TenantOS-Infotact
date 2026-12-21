@@ -1,5 +1,5 @@
 
-const { test } = require("node:test");
+const { test, after } = require("node:test");
 const assert = require("node:assert/strict");
 
 const {
@@ -149,4 +149,11 @@ test("Reject subdomains containing spaces", async () => {
     findTenantBySubdomain("company a", model),
     /Invalid subdomain/
   );
+});
+after(async () => {
+  const masterConnection = require("../config/masterDb");
+
+  if (masterConnection.readyState !== 0) {
+    await masterConnection.close();
+  }
 });
