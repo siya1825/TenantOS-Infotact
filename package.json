@@ -1,0 +1,23 @@
+{
+  "name": "tenantos",
+  "version": "1.0.0",
+  "description": "Multi-Tenant B2B SaaS Platform",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "test": "node --test"
+  },
+  "keywords": [
+    "tenantos",
+    "multi-tenant",
+    "saas"
+  ],
+  "author": "",
+  "license": "ISC",
+  "type": "commonjs",
+  "dependencies": {
+    "dotenv": "^18.0.10",
+    "express": "^5.3.0",
+    "mongoose": "^9.13.4"
+  }
+}
