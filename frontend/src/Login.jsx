@@ -4,15 +4,22 @@ import { useTheme } from './context/ThemeContext.jsx'
 import './Login.css'
 
 function Login({ tenantName = 'Your Organization' }) {
-  const { theme } = useTheme()
-  const [darkMode, setDarkMode] = useState(false)
-  const toggleTheme = () => {
-  setDarkMode(!darkMode)
-  }
+  const {
+    theme,
+    loading: tenantLoading,
+    error: tenantError,
+  } = useTheme()
 
+  const organizationName = theme.companyName || tenantName
+
+  const [darkMode, setDarkMode] = useState(false)
   const [showPassword, setShowPassword] = useState(false)
   const [error, setError] = useState('')
   const [rememberMe, setRememberMe] = useState(false)
+
+  const toggleTheme = () => {
+    setDarkMode(!darkMode)
+  }
 
   const handleSubmit = (e) => {
     e.preventDefault()
@@ -40,20 +47,29 @@ function Login({ tenantName = 'Your Organization' }) {
 
     setError('Authentication is not connected yet.')
   }
-  return (
-  <div
-  className={`login-container ${darkMode ? 'dark-mode' : ''}`}
-  style={{ '--tenant-color': theme.primaryColor }}
->
-  <button
-  type="button"
-  className="theme-toggle"
-  onClick={toggleTheme}
->
-  {darkMode ? '☀️ Light Mode' : '🌙 Dark Mode'}
-</button>
 
-    <div className="login-layout">
+  if (tenantLoading) {
+    return <p>Loading organization details...</p>
+  }
+
+  if (tenantError) {
+    return <p>{tenantError}</p>
+  }
+
+  return (
+    <div
+      className={`login-container ${darkMode ? 'dark-mode' : ''}`}
+      style={{ '--tenant-color': theme.primaryColor }}
+    >
+      <button
+        type="button"
+        className="theme-toggle"
+        onClick={toggleTheme}
+      >
+        {darkMode ? '☀️ Light Mode' : '🌙 Dark Mode'}
+      </button>
+
+      <div className="login-layout">
 
         {/* Left Branding Section */}
         <section className="brand-panel">
@@ -62,7 +78,7 @@ function Login({ tenantName = 'Your Organization' }) {
             {theme.logo && (
               <img
                 src={theme.logo}
-                alt={`${tenantName} logo`}
+                alt={`${organizationName} logo`}
                 className="tenant-logo"
               />
             )}
@@ -122,7 +138,7 @@ function Login({ tenantName = 'Your Organization' }) {
               <h2>Sign in to your account</h2>
 
               <p>
-                Access your {tenantName} workspace.
+                Access your {organizationName} workspace.
               </p>
             </div>
 
@@ -194,8 +210,7 @@ function Login({ tenantName = 'Your Organization' }) {
                 type="submit"
                 className="login-button"
               >
-                Sign in
-                <span>→</span>
+                Sign in <span>→</span>
               </button>
 
               {error && (
