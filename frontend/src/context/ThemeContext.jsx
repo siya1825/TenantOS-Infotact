@@ -15,6 +15,7 @@ const defaultTheme = {
   primaryHover: '#1d4ed8',
   backgroundColor: '#ffffff',
   textColor: '#1f2937',
+  secondaryColor: '#ffffff',
   logo: '',
   companyName: '',
 }
@@ -49,6 +50,8 @@ export function ThemeProvider({ children }) {
           primaryColor:
             data.branding?.primaryColor || defaultTheme.primaryColor,
           primaryHover: defaultTheme.primaryHover,
+          secondaryColor:
+            data.branding?.secondaryColor || defaultTheme.secondaryColor,
           backgroundColor: defaultTheme.backgroundColor,
           textColor: defaultTheme.textColor,
           logo: data.branding?.logoUrl || '',
@@ -68,6 +71,7 @@ export function ThemeProvider({ children }) {
     const root = document.documentElement
 
     root.style.setProperty('--primary-color', theme.primaryColor)
+    root.style.setProperty('--secondary-color', theme.secondaryColor)
     root.style.setProperty('--primary-hover', theme.primaryHover)
     root.style.setProperty('--tenant-bg', theme.backgroundColor)
     root.style.setProperty('--tenant-text', theme.textColor)
