@@ -1,9 +1,8 @@
-
 import { Routes, Route } from 'react-router-dom'
+import { useState } from 'react'
 import './App.css'
 import { useTheme } from './context/ThemeContext'
 
-// Reserved subdomains (same as backend)
 const RESERVED_SUBDOMAINS = [
   'www',
   'admin',
@@ -11,36 +10,21 @@ const RESERVED_SUBDOMAINS = [
   'mail',
   'ftp',
   'support',
-  'dashboard'
+  'dashboard',
 ]
 
-// Validate tenant ID
 function validateTenantId(tenantId) {
-  if (typeof tenantId !== 'string') {
-    return false
-  }
+  if (typeof tenantId !== 'string') return false
 
-  // Allow only 2–50 lowercase letters, numbers and hyphens.
-  // Hyphens cannot appear at the beginning or end.
   const tenantPattern = /^[a-z0-9](?:[a-z0-9-]{0,48}[a-z0-9])$/
 
-  if (!tenantPattern.test(tenantId)) {
-    return false
-  }
-
-  if (RESERVED_SUBDOMAINS.includes(tenantId)) {
-    return false
-  }
-
-  return true
+  return tenantPattern.test(tenantId) &&
+    !RESERVED_SUBDOMAINS.includes(tenantId)
 }
 
-// Detect tenant from browser hostname
 function getTenantFromHostname() {
-  const host = window.location.host.toLowerCase()
-  const hostname = host.split(':')[0]
+  const hostname = window.location.host.toLowerCase().split(':')[0]
 
-  // Main local development page
   if (
     hostname === 'localhost' ||
     hostname === '127.0.0.1' ||
@@ -51,46 +35,28 @@ function getTenantFromHostname() {
 
   let tenantId = null
 
-  // Local development: companya.localhost
   if (hostname.endsWith('.localhost')) {
     tenantId = hostname.slice(0, -'.localhost'.length)
-
-    if (tenantId.includes('.')) {
-      return { status: 'invalid' }
-    }
-  }
-
-  // Production: companya.tenantos.com
-  else if (hostname.endsWith('.tenantos.com')) {
+  } else if (hostname.endsWith('.tenantos.com')) {
     tenantId = hostname.slice(0, -'.tenantos.com'.length)
-
-    if (tenantId.includes('.')) {
-      return { status: 'invalid' }
-    }
-  }
-
-  // Reject unknown domains
-  else {
+  } else {
     return { status: 'invalid' }
   }
 
-  if (!validateTenantId(tenantId)) {
+  if (tenantId.includes('.') || !validateTenantId(tenantId)) {
     return { status: 'invalid' }
   }
 
-  return {
-    status: 'valid',
-    tenantId
-  }
+  return { status: 'valid', tenantId }
 }
 
-// Tenant page with API integration
 function TenantHome({ tenantId }) {
   const { theme, tenant, loading, error } = useTheme()
+  const [logoFailed, setLogoFailed] = useState(false)
 
   if (loading) {
     return (
-      <main className="page">
+      <main className="page" aria-live="polite">
         <h1>Loading Organization...</h1>
         <p>Please wait while we fetch your organization details.</p>
       </main>
@@ -99,7 +65,7 @@ function TenantHome({ tenantId }) {
 
   if (error) {
     return (
-      <main className="page">
+      <main className="page" role="alert">
         <h1>Unable to Load Organization</h1>
         <p>{error}</p>
         <p>Tenant: {tenantId}</p>
@@ -107,31 +73,42 @@ function TenantHome({ tenantId }) {
     )
   }
 
+  const companyName = theme.companyName || tenantId
+  const logo = theme.logo
+
   return (
     <main className="page">
-      <h1>Welcome to {theme.companyName || tenantId}</h1>
+      <div className="organization-branding">
+        {logo && !logoFailed ? (
+          <img
+            className="organization-logo"
+            src={logo}
+            alt={`${companyName} logo`}
+            onError={() => setLogoFailed(true)}
+          />
+        ) : (
+          <div className="organization-logo-fallback">
+            {companyName.charAt(0).toUpperCase()}
+          </div>
+        )}
+
+        <h1>Welcome to {companyName}</h1>
+      </div>
 
       <h2>Tenant: {tenant?.tenantId || tenantId}</h2>
 
-      <p>
-        Your organization has been identified successfully.
-      </p>
+      <p>Your organization has been identified successfully.</p>
 
-      <p>
-        Organization: {theme.companyName || 'Not available'}
-      </p>
+      <p>Organization: {companyName}</p>
 
-      <p>
-        Database: {tenant?.databaseName || 'Not available'}
-      </p>
+      <p>Database: {tenant?.databaseName || 'Not available'}</p>
     </main>
   )
 }
 
-// Invalid tenant page
 function InvalidTenant() {
   return (
-    <main className="page">
+    <main className="page" role="alert">
       <h1>Invalid Tenant</h1>
       <p>The tenant ID is invalid or not allowed.</p>
       <p>Please check your organization subdomain.</p>
@@ -139,7 +116,6 @@ function InvalidTenant() {
   )
 }
 
-// Main home page
 function Home() {
   const tenant = getTenantFromHostname()
 
@@ -155,14 +131,11 @@ function Home() {
     <main className="page">
       <h1>TenantOS</h1>
       <p>Multi-Tenant B2B SaaS Platform</p>
-      <p>
-        Open your organization's subdomain to access its workspace.
-      </p>
+      <p>Open your organization's subdomain to access its workspace.</p>
     </main>
   )
 }
 
-// Handle unknown routes
 function NotFound() {
   return (
     <main className="page">
@@ -172,7 +145,6 @@ function NotFound() {
   )
 }
 
-// Main application
 function App() {
   return (
     <Routes>
