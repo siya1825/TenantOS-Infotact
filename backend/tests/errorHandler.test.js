@@ -1,8 +1,12 @@
 
 const { test, before, after } = require("node:test");
-const assert = require("node:assert");
+const assert = require("node:assert/strict");
 const http = require("node:http");
+const jwt = require("jsonwebtoken");
+
 const app = require("../../server");
+const Tenant = require("../models/Tenant");
+
 const {
     closeTenantConnections
 } = require("../services/tenantConnectionService");
@@ -11,8 +15,9 @@ const masterConnection = require("../config/masterDb");
 
 let server;
 let port;
+let authToken;
 
-// Start temporary server
+// Start temporary server and generate test JWT
 before(async () => {
     server = app.listen(0, "127.0.0.1");
 
@@ -21,13 +26,37 @@ before(async () => {
     });
 
     port = server.address().port;
+
+    // Fetch actual active tenant from Master DB
+    const tenant = await Tenant.findOne({
+        subdomain: "companya",
+        status: "active"
+    });
+
+    assert.ok(tenant, "Active Company A tenant must exist");
+    assert.ok(tenant.tenantId, "Tenant ID must exist");
+    assert.ok(process.env.JWT_SECRET, "JWT_SECRET must be configured");
+
+    // Generate valid test token
+    authToken = jwt.sign(
+        {
+            userId: "error-handler-test-user",
+            tenantId: tenant.tenantId,
+            role: "user"
+        },
+        process.env.JWT_SECRET,
+        {
+            expiresIn: "5m"
+        }
+    );
 });
 
 // Helper to send requests with a custom tenant Host header
 function sendRequest(path, method = "GET", body = undefined) {
     return new Promise((resolve, reject) => {
         const headers = {
-            Host: `companya.localhost:${port}`
+            Host: `companya.localhost:${port}`,
+            Authorization: `Bearer ${authToken}`
         };
 
         if (body !== undefined) {
@@ -48,10 +77,14 @@ function sendRequest(path, method = "GET", body = undefined) {
             });
 
             res.on("end", () => {
-                resolve({
-                    status: res.statusCode,
-                    data: JSON.parse(responseBody)
-                });
+                try {
+                    resolve({
+                        status: res.statusCode,
+                        data: JSON.parse(responseBody)
+                    });
+                } catch (error) {
+                    reject(error);
+                }
             });
         });
 
@@ -64,25 +97,7 @@ function sendRequest(path, method = "GET", body = undefined) {
         req.end();
     });
 }
-after(async () => {
-    // Close temporary HTTP server
-    await new Promise((resolve, reject) => {
-        server.closeAllConnections();
 
-        server.close((error) => {
-            if (error) reject(error);
-            else resolve();
-        });
-    });
-
-    // Close cached tenant database connections
-    await closeTenantConnections();
-
-    // Close master database connection
-    if (masterConnection.readyState !== 0) {
-        await masterConnection.close();
-    }
-});
 // Test 1: Malformed JSON
 test("Malformed JSON returns 400 JSON response", async () => {
     const response = await sendRequest(
@@ -124,4 +139,24 @@ test("Server remains available after malformed JSON", async () => {
         response.data.message,
         "TenantOS Backend is running"
     );
+});
+
+// Close server and database connections
+after(async () => {
+    if (server) {
+        await new Promise((resolve, reject) => {
+            server.closeAllConnections();
+
+            server.close((error) => {
+                if (error) reject(error);
+                else resolve();
+            });
+        });
+    }
+
+    await closeTenantConnections();
+
+    if (masterConnection.readyState !== 0) {
+        await masterConnection.close();
+    }
 });

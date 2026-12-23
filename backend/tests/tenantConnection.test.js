@@ -29,7 +29,7 @@ async function runTests() {
 
         // Test 2: Reject inactive tenant
         await assert.rejects(
-            () => connectTenantBySubdomain("companyb"),
+           () => connectTenantBySubdomain("testinactive"),
             (error) => error.message === "Tenant is inactive"
         );
 

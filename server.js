@@ -9,10 +9,17 @@ const {
 } = require("./backend/services/tenantConnectionService");
 
 const app = express();
-const tenantProjectRoutes = require("./backend/routes/tenantProjectRoutes");
 
+// Import routes
+const tenantProjectRoutes = require("./backend/routes/tenantProjectRoutes");
+const authRoutes = require("./backend/routes/authRoutes");
+
+// Middleware
 app.use(express.json());
+
+// API Routes
 app.use("/api/projects", tenantProjectRoutes);
+app.use("/api/auth", authRoutes);
 
 // Backend health check
 app.get("/", (req, res) => {
@@ -28,21 +35,20 @@ app.get("/api/tenant", tenantMiddleware, async (req, res) => {
         const { tenant, connection } =
             await connectTenantBySubdomain(req.tenantId);
 
-        
-res.status(200).json({
-    success: true,
-    tenantId: tenant.subdomain,
-    organizationName: tenant.organizationName,
-    databaseName: connection.name,
+        res.status(200).json({
+            success: true,
+            tenantId: tenant.subdomain,
+            organizationName: tenant.organizationName,
+            databaseName: connection.name,
 
-    branding: {
-        logoUrl: tenant.branding?.logoUrl || "",
-        primaryColor: tenant.branding?.primaryColor || "#2563EB",
-        secondaryColor: tenant.branding?.secondaryColor || "#FFFFFF"
-    },
+            branding: {
+                logoUrl: tenant.branding?.logoUrl || "",
+                primaryColor: tenant.branding?.primaryColor || "#2563EB",
+                secondaryColor: tenant.branding?.secondaryColor || "#FFFFFF"
+            },
 
-    message: "Tenant identified and database connected successfully"
-});
+            message: "Tenant identified and database connected successfully"
+        });
 
     } catch (error) {
         console.error("Tenant connection error:", error.message);
@@ -64,7 +70,7 @@ res.status(200).json({
             });
         }
 
-        res.status(500).json({
+        return res.status(500).json({
             success: false,
             message: "Unable to connect to tenant database"
         });

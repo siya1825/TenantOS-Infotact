@@ -2,8 +2,10 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const http = require("node:http");
+const jwt = require("jsonwebtoken");
 
 const app = require("../../server");
+const Tenant = require("../models/Tenant");
 
 const {
     closeTenantConnections
@@ -13,15 +15,37 @@ const masterConnection = require("../config/masterDb");
 
 let server;
 let port;
+let authToken;
 
 test.before(async () => {
-    server = app.listen(0, "127.0.0.1");
-
     await new Promise((resolve) => {
-        server.once("listening", resolve);
+        server = app.listen(0, "127.0.0.1", resolve);
     });
 
     port = server.address().port;
+
+    // Fetch the actual Company A tenant from Master DB
+    const tenant = await Tenant.findOne({
+        subdomain: "companya",
+        status: "active"
+    });
+
+    assert.ok(tenant, "Active Company A tenant must exist");
+    assert.ok(tenant.tenantId, "Tenant ID must exist");
+    assert.ok(process.env.JWT_SECRET, "JWT_SECRET must be configured");
+
+    // Generate a valid test JWT using the actual tenant ID
+    authToken = jwt.sign(
+        {
+            userId: "validation-test-user",
+            tenantId: tenant.tenantId,
+            role: "user"
+        },
+        process.env.JWT_SECRET,
+        {
+            expiresIn: "5m"
+        }
+    );
 });
 
 // Send HTTP requests to the actual Express API
@@ -29,7 +53,8 @@ function sendRequest(body) {
     return new Promise((resolve, reject) => {
         const headers = {
             Host: `companya.localhost:${port}`,
-            "Content-Type": "application/json"
+            "Content-Type": "application/json",
+            Authorization: `Bearer ${authToken}`
         };
 
         const request = http.request({
@@ -46,10 +71,14 @@ function sendRequest(body) {
             });
 
             response.on("end", () => {
-                resolve({
-                    status: response.statusCode,
-                    data: JSON.parse(responseBody)
-                });
+                try {
+                    resolve({
+                        status: response.statusCode,
+                        data: JSON.parse(responseBody)
+                    });
+                } catch (error) {
+                    reject(error);
+                }
             });
         });
 

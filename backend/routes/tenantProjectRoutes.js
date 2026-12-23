@@ -2,6 +2,7 @@
 const express = require("express");
 
 const tenantMiddleware = require("../../middleware/tenantMiddleware");
+const authMiddleware = require("../../middleware/authMiddleware");
 
 const {
     connectTenantBySubdomain
@@ -48,40 +49,41 @@ async function tenantDatabaseMiddleware(req, res, next) {
         });
     }
 }
+
 // Apply tenant identification to all project routes
 router.use(tenantMiddleware);
 
 // Create a project in the current tenant database
-router.post("/", tenantDatabaseMiddleware, async (req, res) => {
+router.post("/", tenantDatabaseMiddleware, authMiddleware, async (req, res) => {
     try {
         if (!req.body || typeof req.body !== "object" || Array.isArray(req.body)) {
-    return res.status(400).json({
-        success: false,
-        message: "Request body must be a valid JSON object"
-    });
-}
+            return res.status(400).json({
+                success: false,
+                message: "Request body must be a valid JSON object"
+            });
+        }
 
-const { name, description } = req.body;
+        const { name, description } = req.body;
 
-if (!name || typeof name !== "string" || !name.trim()) {
-    return res.status(400).json({
-        success: false,
-        message: "Project name is required"
-    });
-}
+        if (!name || typeof name !== "string" || !name.trim()) {
+            return res.status(400).json({
+                success: false,
+                message: "Project name is required"
+            });
+        }
 
-if (description !== undefined && typeof description !== "string") {
-    return res.status(400).json({
-        success: false,
-        message: "Project description must be a string"
-    });
-}
+        if (description !== undefined && typeof description !== "string") {
+            return res.status(400).json({
+                success: false,
+                message: "Project description must be a string"
+            });
+        }
+
         const Project = getTenantProjectModel(req.tenantConnection);
 
         const project = await Project.create({
             name: name.trim(),
-         description: description ? description.trim() : ""
-            
+            description: description ? description.trim() : ""
         });
 
         return res.status(201).json({
@@ -101,7 +103,7 @@ if (description !== undefined && typeof description !== "string") {
 });
 
 // Get projects only from the current tenant database
-router.get("/", tenantDatabaseMiddleware, async (req, res) => {
+router.get("/", tenantDatabaseMiddleware, authMiddleware, async (req, res) => {
     try {
         const Project = getTenantProjectModel(req.tenantConnection);
 

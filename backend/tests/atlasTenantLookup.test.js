@@ -1,3 +1,4 @@
+
 const assert = require("node:assert/strict");
 
 const {
@@ -27,7 +28,7 @@ async function runTests() {
 
         // Test 2: Inactive tenant rejection
         await assert.rejects(
-            () => findTenantBySubdomain("companyb", Tenant),
+            () => findTenantBySubdomain("testinactive", Tenant),
             (error) => error.message === "Tenant is inactive"
         );
 
