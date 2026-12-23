@@ -2,6 +2,7 @@
 import { Routes, Route } from 'react-router-dom'
 import Login from './Login.jsx'
 import './App.css'
+import { useTheme } from './context/ThemeContext'
 
 const RESERVED_SUBDOMAINS = [
   'www',
@@ -52,24 +53,69 @@ function getTenantFromHostname() {
   return { status: 'valid', tenantId }
 }
 
-function Home() {
-  const tenant = getTenantFromHostname()
+function TenantHome({ tenantId }) {
+  const { tenant, loading, error } = useTheme()
 
-  if (tenant.status === 'valid') {
-    return <Login tenantName={tenant.tenantId} />
-  }
-
-  if (tenant.status === 'invalid') {
+  if (loading) {
     return (
-      <main className="page">
-        <h1>Invalid Tenant</h1>
-        <p>The tenant ID is invalid or not allowed.</p>
-        <p>Please check your organization subdomain.</p>
+      <main className="page" aria-live="polite">
+        <h1>Loading Organization...</h1>
+        <p>Please wait while we fetch your organization details.</p>
       </main>
     )
   }
 
-  return <Login tenantName="Your Organization" />
+  if (error) {
+    return (
+      <main className="page" role="alert">
+        <h1>Unable to Load Organization</h1>
+        <p>{error}</p>
+        <p>Tenant: {tenantId}</p>
+      </main>
+    )
+  }
+
+  if (!tenant) {
+    return (
+      <main className="page" aria-live="polite">
+        <h1>Loading Organization...</h1>
+      </main>
+    )
+  }
+
+  return <Login tenantName={tenant.organizationName || tenantId} />
+}
+
+function InvalidTenant() {
+  return (
+    <main className="page" role="alert">
+      <h1>Invalid Tenant</h1>
+      <p>The tenant ID is invalid or not allowed.</p>
+      <p>Please check your organization subdomain.</p>
+    </main>
+  )
+}
+
+function Home() {
+  const tenant = getTenantFromHostname()
+
+  if (tenant.status === 'valid') {
+    return <TenantHome tenantId={tenant.tenantId} />
+  }
+
+  if (tenant.status === 'invalid') {
+    return <InvalidTenant />
+  }
+
+  return (
+    <main className="page">
+      <h1>TenantOS</h1>
+      <p>Multi-Tenant B2B SaaS Platform</p>
+      <p>
+        Open your organization's subdomain to access its workspace.
+      </p>
+    </main>
+  )
 }
 
 function NotFound() {
