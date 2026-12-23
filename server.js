@@ -10,10 +10,10 @@ const {
 
 const app = express();
 const tenantProjectRoutes = require("./backend/routes/tenantProjectRoutes");
-
+const authRoutes = require("./backend/routes/authRoutes");
 app.use(express.json());
 app.use("/api/projects", tenantProjectRoutes);
-
+app.use("/api/auth", authRoutes);
 // Backend health check
 app.get("/", (req, res) => {
     res.status(200).json({

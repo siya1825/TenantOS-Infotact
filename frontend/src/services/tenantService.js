@@ -31,7 +31,10 @@ export async function fetchTenantDetails() {
     );
   }
 
-  if (!data.organizationName) {
+  if (
+    typeof data.organizationName !== 'string' ||
+    !data.organizationName.trim()
+  ) {
     throw new Error(
       'Tenant response is missing organization information.'
     );
