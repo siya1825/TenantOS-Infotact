@@ -25,19 +25,16 @@ export async function fetchTenantDetails() {
   }
 
   if (!response.ok || data.success !== true) {
-    throw new Error(data.message || 'Unable to fetch tenant details.');
+    throw new Error(
+      data.message || 'Unable to fetch tenant details.'
+    );
   }
 
   if (!data.organizationName) {
-    throw new Error('Organization name is missing from tenant response.');
+    throw new Error(
+      'Organization name is missing from tenant response.'
+    );
   }
 
-  return {
-    ...data,
-    primaryColor: data.primaryColor || '#2563eb',
-    primaryHover: data.primaryHover || '#1d4ed8',
-    backgroundColor: data.backgroundColor || '#ffffff',
-    textColor: data.textColor || '#1f2937',
-    logo: data.logo || '',
-  };
+  return data;
 }
