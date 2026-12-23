@@ -1,4 +1,3 @@
-
 # TenantOS – Multi-Tenant B2B SaaS Platform
 
 ## Project Overview
@@ -21,18 +20,19 @@ The goal is to build a secure platform where multiple organizations (tenants) ca
 - **Backend:** Node.js and Express.js
 - **Database:** MongoDB
 - **ODM:** Mongoose
-- **Authentication:** JWT
+- **Authentication:** JWT and bcrypt
 - **Billing:** Stripe
 
 ## Key Features
 
 - Multi-tenant architecture
 - Dynamic tenant routing
-- Secure data isolation
-- User authentication
-- Role-Based Access Control
+- Secure tenant database isolation
+- JWT-based user authentication
+- Tenant-specific authorization
 - Customizable tenant branding
-- Usage tracking and billing
+- Connection pooling and caching
+- Usage tracking and subscription-based billing (planned)
 
 ## Team Members
 
@@ -53,18 +53,15 @@ Currently in development.
 
 The project is being developed collaboratively using individual Git branches for each team member.
 
-## Note
+---
 
-This project is developed as part of the Infotact Solutions internship program.
+# Backend Development – Tenant Identification & Connection Management
 
-
-## Backend Development – Tenant Identification & Connection Management
-
-### Overview
+## Overview
 
 The backend identifies tenants through their subdomains and connects each organization to its respective MongoDB database using the Master Database mapping.
 
-### Completed Work
+## Completed Work
 
 - Express server setup and health check API.
 - Tenant identification middleware.
@@ -77,7 +74,7 @@ The backend identifies tenants through their subdomains and connects each organi
 - Automated middleware and database connection tests.
 - Active and inactive tenant lookup verification.
 
-### Testing
+## Testing
 
 - Verified MongoDB Atlas Master Database connection.
 - Verified active tenant lookup.
@@ -85,20 +82,16 @@ The backend identifies tenants through their subdomains and connects each organi
 - Verified active tenant database connection.
 - Tested tenant middleware with valid and invalid subdomains.
 
-### Pending Work
+## Current Status
 
-- Complete active-tenant data isolation testing.
-- Verify that one tenant cannot access another tenant's data.
-- Further improve connection pooling and tenant-specific API handling.
-- Implement tenant-specific branding and frontend integration.
+Initial backend tenant identification, Master Database mapping and tenant database connection functionality have been implemented and tested.
 
-### Current Status
+---
 
-Initial backend tenant identification, Master Database mapping and tenant database connection functionality have been implemented and tested. Active-tenant data isolation testing remains pending.
+# Week 2 – Backend Tenant Isolation and Project API
 
-### Week 2 – Backend Tenant Isolation and Project API
+## 1. Tenant Database Connection Management
 
-**1. Tenant Database Connection Management**
 - Implemented a reusable tenant database connection manager.
 - Configured MongoDB connection pooling using `maxPoolSize: 10`.
 - Added connection caching to reuse existing tenant database connections.
@@ -106,41 +99,80 @@ Initial backend tenant identification, Master Database mapping and tenant databa
 - Added connection validation and retry handling for failed connections.
 - Ensured different tenants use separate database connections.
 
-**2. Tenant-Specific Project APIs**
+## 2. Tenant-Specific Project APIs
+
 - Created a tenant-specific `TenantProject` model.
 - Configured project models to use their respective tenant database connections.
 - Implemented API to create projects in the current tenant database.
 - Implemented API to retrieve projects from the current tenant database.
 - Added project name validation and error handling.
 
-**3. Tenant Data Isolation**
+## 3. Tenant Data Isolation
+
 - Verified that Company A and Company B use separate tenant databases.
 - Created and retrieved projects independently for both tenants.
 - Confirmed that Company A can only retrieve its own projects.
 - Confirmed that Company B can only retrieve its own projects.
 - Verified that creating a project for one tenant does not affect the other tenant's data.
 
-**4. Automated Testing**
+## 4. Automated Testing
+
 - Added `tenantProjectIsolation.test.js`.
 - Tested separate project models for different tenants.
 - Tested project model reuse for the same tenant.
 - Tested missing tenant database connection handling.
 - Tested inactive tenant database connection handling.
 - Existing middleware, tenant lookup and database connection tests also passed.
-**Final Backend Test Results**
-- Total automated tests: 35
-- Passed: 35
-- Failed: 0
-### Pending Work
 
-- Complete JWT-based authentication and authorization.
-- Perform cross-tenant JWT security testing.
-- Complete frontend integration for tenant-specific branding.
-- Implement Role-Based Access Control (RBAC).
-- Integrate usage tracking and subscription-based billing.
+### Backend Test Results
 
-### Current Status
+- **Total automated tests:** 35
+- **Passed:** 35
+- **Failed:** 0
 
-Initial backend tenant identification, Master Database mapping, tenant database connection management, tenant-specific project APIs and database-level tenant isolation have been implemented and tested.
+---
 
-Tenant-specific branding support has also been added to the backend API. Frontend branding integration and JWT-based cross-tenant security testing remain pending.
+# Week 2 – JWT Authentication and Frontend Integration
+
+## 1. Backend Authentication
+
+- Implemented tenant-specific user authentication.
+- Created a User model using the tenant database connection.
+- Implemented user registration and login APIs.
+- Integrated bcrypt for password hashing and password verification.
+- Implemented JWT token generation during successful login.
+- Added authentication middleware to verify JWT tokens.
+- Added tenant ID verification to prevent cross-tenant token access.
+
+## 2. Authentication Security Testing
+
+Verified the following scenarios:
+
+- Successful user registration.
+- Duplicate user registration rejection.
+- Successful login with valid credentials.
+- Invalid password rejection.
+- Missing authentication token rejection.
+- Invalid JWT token rejection.
+- Unauthorized cross-tenant access rejection.
+- Same email address can be registered independently in separate tenant databases.
+- Tenant-specific user authentication.
+
+## 3. Frontend Login Integration
+
+- Integrated the existing React login interface into the Siya-Dhamija branch.
+- Connected the login form to the backend `/api/auth/login` endpoint.
+- Configured Vite development proxy for backend API requests.
+- Implemented frontend login error handling and loading states.
+- Added JWT token and user information storage.
+- Integrated Remember Me functionality using Local Storage and Session Storage.
+- Verified successful Company A login through the frontend.
+
+## 4. Authentication Verification
+
+- Verified tenant detection through the frontend subdomain.
+- Verified successful communication between frontend and backend.
+- Verified successful login using existing tenant credentials.
+- Verified JWT token and user information storage in browser storage.
+- Verified tenant-specific authentication behavior through backend testing.
+
