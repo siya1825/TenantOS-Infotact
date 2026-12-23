@@ -1,7 +1,9 @@
+
+
 import { Routes, Route } from 'react-router-dom'
-import { useState } from 'react'
 import './App.css'
 import { useTheme } from './context/ThemeContext'
+import Login from './Login.jsx'
 
 const RESERVED_SUBDOMAINS = [
   'www',
@@ -16,14 +18,16 @@ const RESERVED_SUBDOMAINS = [
 function validateTenantId(tenantId) {
   if (typeof tenantId !== 'string') return false
 
-  const tenantPattern = /^[a-z0-9](?:[a-z0-9-]{0,48}[a-z0-9])$/
+  const tenantPattern = /^[a-z0-9](?:[a-z0-9-]{0,48}[a-z0-9])?$/
 
-  return tenantPattern.test(tenantId) &&
+  return (
+    tenantPattern.test(tenantId) &&
     !RESERVED_SUBDOMAINS.includes(tenantId)
+  )
 }
 
 function getTenantFromHostname() {
-  const hostname = window.location.host.toLowerCase().split(':')[0]
+  const hostname = window.location.hostname.toLowerCase()
 
   if (
     hostname === 'localhost' ||
@@ -33,7 +37,7 @@ function getTenantFromHostname() {
     return { status: 'local' }
   }
 
-  let tenantId = null
+  let tenantId
 
   if (hostname.endsWith('.localhost')) {
     tenantId = hostname.slice(0, -'.localhost'.length)
@@ -43,16 +47,21 @@ function getTenantFromHostname() {
     return { status: 'invalid' }
   }
 
-  if (tenantId.includes('.') || !validateTenantId(tenantId)) {
+  if (
+    tenantId.includes('.') ||
+    !validateTenantId(tenantId)
+  ) {
     return { status: 'invalid' }
   }
 
-  return { status: 'valid', tenantId }
+  return {
+    status: 'valid',
+    tenantId,
+  }
 }
 
 function TenantHome({ tenantId }) {
   const { theme, tenant, loading, error } = useTheme()
-  const [logoFailed, setLogoFailed] = useState(false)
 
   if (loading) {
     return (
@@ -73,36 +82,22 @@ function TenantHome({ tenantId }) {
     )
   }
 
-  const companyName = theme.companyName || tenantId
-  const logo = theme.logo
+  if (!tenant) {
+    return (
+      <main className="page" aria-live="polite">
+        <h1>Loading Organization...</h1>
+      </main>
+    )
+  }
 
   return (
-    <main className="page">
-      <div className="organization-branding">
-        {logo && !logoFailed ? (
-          <img
-            className="organization-logo"
-            src={logo}
-            alt={`${companyName} logo`}
-            onError={() => setLogoFailed(true)}
-          />
-        ) : (
-          <div className="organization-logo-fallback">
-            {companyName.charAt(0).toUpperCase()}
-          </div>
-        )}
-
-        <h1>Welcome to {companyName}</h1>
-      </div>
-
-      <h2>Tenant: {tenant?.tenantId || tenantId}</h2>
-
-      <p>Your organization has been identified successfully.</p>
-
-      <p>Organization: {companyName}</p>
-
-      <p>Database: {tenant?.databaseName || 'Not available'}</p>
-    </main>
+    <Login
+      tenantName={
+        theme.companyName ||
+        tenant.organizationName ||
+        tenantId
+      }
+    />
   )
 }
 
@@ -131,7 +126,9 @@ function Home() {
     <main className="page">
       <h1>TenantOS</h1>
       <p>Multi-Tenant B2B SaaS Platform</p>
-      <p>Open your organization's subdomain to access its workspace.</p>
+      <p>
+        Open your organization's subdomain to access its workspace.
+      </p>
     </main>
   )
 }

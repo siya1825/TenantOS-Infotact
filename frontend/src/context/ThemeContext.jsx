@@ -1,4 +1,5 @@
 
+
 import {
   createContext,
   useContext,
@@ -43,6 +44,10 @@ export function ThemeProvider({ children }) {
 
         const data = await fetchTenantDetails()
 
+        if (!data?.organizationName) {
+          throw new Error('Organization name is missing from tenant response')
+        }
+
         setTenant(data)
 
         setTheme({
@@ -51,7 +56,7 @@ export function ThemeProvider({ children }) {
           backgroundColor: data.backgroundColor || defaultTheme.backgroundColor,
           textColor: data.textColor || defaultTheme.textColor,
           logo: data.logo || '',
-          companyName: data.organizationName || '',
+          companyName: data.organizationName,
         })
       } catch (err) {
         setError(err.message || 'Unable to fetch tenant details')

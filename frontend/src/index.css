@@ -1,14 +1,14 @@
-
 :root {
   --text: #6b6375;
   --text-h: #08060d;
-  --bg: #fff;
+  --bg: #ffffff;
   --border: #e5e4e7;
   --code-bg: #f4f3ec;
 
   /* Dynamic Tenant Branding */
   --primary-color: #2563eb;
   --primary-hover: #1d4ed8;
+  --secondary-color: #ffffff;
   --tenant-bg: #ffffff;
   --tenant-text: #1f2937;
 
@@ -25,17 +25,43 @@
   --heading: system-ui, 'Segoe UI', Roboto, sans-serif;
   --mono: ui-monospace, Consolas, monospace;
 
-  font: 18px/145% var(--sans);
+  font-family: var(--sans);
+  font-size: 18px;
+  line-height: 1.45;
   letter-spacing: 0.18px;
-  color-scheme: light dark;
   color: var(--tenant-text);
   background: var(--tenant-bg);
   font-synthesis: none;
   text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
+}
 
-  @media (max-width: 1024px) {
+* {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  min-height: 100%;
+  margin: 0;
+}
+
+body {
+  min-width: 320px;
+  min-height: 100vh;
+  background: var(--tenant-bg);
+  color: var(--tenant-text);
+}
+
+button,
+input {
+  font: inherit;
+}
+
+@media (max-width: 1024px) {
+  :root {
     font-size: 16px;
   }
 }
