@@ -1,16 +1,63 @@
-# React + Vite
+# TenantOS – Multi-Tenant B2B SaaS Platform
 
-This template provides a minimal setup to get React working in Vite with HMR and some Oxlint rules.
+## Project Overview
 
-Currently, two official plugins are available:
+TenantOS is a Multi-Tenant B2B SaaS platform developed as part of the Infotact Solutions internship project.
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+The goal is to build a secure platform where multiple organizations (tenants) can use the same application while keeping their data, users, permissions, and branding separate.
 
-## React Compiler
+## Project Objectives
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+- Build a scalable multi-tenant SaaS application.
+- Provide secure tenant database isolation.
+- Implement user authentication and authorization.
+- Support tenant-specific branding.
+- Manage subscriptions and billing.
 
-## Expanding the Oxlint configuration
+## Technology Stack
 
-If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and Oxlint's TypeScript related rules in your project.
+- **Frontend:** React.js
+- **Backend:** Node.js and Express.js
+- **Database:** MongoDB
+- **ODM:** Mongoose
+- **Authentication:** JWT and bcrypt
+- **Billing:** Stripe
+
+## Key Features
+
+- Multi-tenant architecture
+- Dynamic tenant routing
+- Secure tenant database isolation
+- JWT-based user authentication
+- Tenant-specific authorization
+- Customizable tenant branding
+- Connection pooling and caching
+- Usage tracking and subscription-based billing (planned)
+
+## Master Database Mapping
+
+The master database stores tenant information and maps each tenant's subdomain to its respective database.
+
+Current implementation includes:
+
+- Tenant Mongoose schema.
+- Tenant identification using subdomains.
+- Database name mapping for each tenant.
+- Active and inactive tenant validation.
+- Subdomain format validation.
+- Automated unit tests for tenant lookup.
+
+Master Database: `tenantOS_master`
+
+Collection: `tenants`
+
+## Team Members
+
+- Siya Dhamija – Team Leader
+- Drishti Bauddh – Team Member
+- Gayathri – Team Member
+- Nisha Prasad – Team Member
+
+## Project Duration
+
+Infotact Internship Project

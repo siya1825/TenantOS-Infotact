@@ -1,11 +1,20 @@
+<<<<<<< HEAD
 
+=======
+# TenantOS-Infotact
+Multi-Tenant B2B SaaS Platform – Infotact Internship Project
+>>>>>>> origin/main
 # TenantOS – Multi-Tenant B2B SaaS Platform
 
 ## Project Overview
 
 TenantOS is a Multi-Tenant B2B SaaS platform developed as part of the Infotact Solutions internship project.
 
+<<<<<<< HEAD
 The goal is to build a secure platform where multiple organizations (tenants) can use the same application while keeping their data, users, permissions, and branding separate.
+=======
+The main goal of this project is to build a platform where multiple organizations (tenants) can use the same application while keeping their data, users, permissions, and branding separate.
+>>>>>>> origin/main
 
 ## Project Objectives
 
@@ -21,7 +30,11 @@ The goal is to build a secure platform where multiple organizations (tenants) ca
 - **Backend:** Node.js and Express.js
 - **Database:** MongoDB
 - **ODM:** Mongoose
+<<<<<<< HEAD
 - **Authentication:** JWT and bcrypt
+=======
+- **Authentication:** JWT
+>>>>>>> origin/main
 - **Billing:** Stripe
 
 ## Key Features
@@ -35,33 +48,16 @@ The goal is to build a secure platform where multiple organizations (tenants) ca
 - Connection pooling and caching
 - Usage tracking and subscription-based billing (planned)
 
-## Master Database Mapping
-
-The master database stores tenant information and maps each tenant's subdomain to its respective database.
-
-Current implementation includes:
-
-- Tenant Mongoose schema.
-- Tenant identification using subdomains.
-- Database name mapping for each tenant.
-- Active and inactive tenant validation.
-- Subdomain format validation.
-- Automated unit tests for tenant lookup.
-
-Master Database: `tenantOS_master`
-
-Collection: `tenants`
-
 ## Team Members
 
-- Siya Dhamija - Team Leader
-- Drishti Bauddh - Team Member
-- Gayathri - Team Member
-- Nisha Prasad - Team Member
+- Siya Dhamija – Team Leader
+- Drishti Bauddh – Team Member
+- Gayathri – Team Member
+- Nisha Prasad – Team Member
 
 ## Project Duration
 
-5 December 2026 - 5 January 2027
+5 December 2026 – 5 January 2027
 
 ## Project Status
 

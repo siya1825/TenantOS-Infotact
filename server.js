@@ -8,11 +8,11 @@ const {
     connectTenantBySubdomain
 } = require("./backend/services/tenantConnectionService");
 
-const app = express();
-
 // Import routes
 const tenantProjectRoutes = require("./backend/routes/tenantProjectRoutes");
 const authRoutes = require("./backend/routes/authRoutes");
+
+const app = express();
 
 // Middleware
 app.use(express.json());
@@ -23,7 +23,7 @@ app.use("/api/auth", authRoutes);
 
 // Backend health check
 app.get("/", (req, res) => {
-    res.status(200).json({
+    return res.status(200).json({
         success: true,
         message: "TenantOS Backend is running"
     });
@@ -88,6 +88,11 @@ app.use((req, res) => {
     });
 });
 
+// Safely get error message
+function errorMessage(error) {
+    return error?.message || "Unknown error";
+}
+
 // Handle malformed JSON and other application errors
 app.use((err, req, res, next) => {
     if (res.headersSent) {
@@ -108,11 +113,6 @@ app.use((err, req, res, next) => {
         message: "Internal server error"
     });
 });
-
-// Safely get error message
-function errorMessage(error) {
-    return error?.message || "Unknown error";
-}
 
 // Export app for automated testing
 module.exports = app;

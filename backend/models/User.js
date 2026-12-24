@@ -1,3 +1,4 @@
+
 const mongoose = require("mongoose");
 
 const userSchema = new mongoose.Schema(
@@ -11,18 +12,22 @@ const userSchema = new mongoose.Schema(
             type: String,
             required: true,
             lowercase: true,
-            trim: true,
-            unique: true
+            trim: true
         },
-        password: {
+        passwordHash: {
             type: String,
             required: true,
-            minlength: 8
+            select: false
         },
         role: {
             type: String,
             enum: ["admin", "user"],
             default: "user"
+        },
+        status: {
+            type: String,
+            enum: ["active", "inactive"],
+            default: "active"
         }
     },
     {
@@ -31,14 +36,22 @@ const userSchema = new mongoose.Schema(
     }
 );
 
-// Get or create User model on the tenant's database connection
-function getUserModel(connection) {
-    if (!connection) {
+// Email must be unique inside each tenant database.
+userSchema.index({ email: 1 }, { unique: true });
+
+function getTenantUserModel(tenantConnection) {
+    if (!tenantConnection) {
         throw new Error("Tenant database connection is required");
     }
 
-    return connection.models.User ||
-        connection.model("User", userSchema);
+    if (tenantConnection.readyState !== 1) {
+        throw new Error("Tenant database connection is not ready");
+    }
+
+    return (
+        tenantConnection.models.User ||
+        tenantConnection.model("User", userSchema)
+    );
 }
 
-module.exports = getUserModel;
+module.exports = getTenantUserModel;

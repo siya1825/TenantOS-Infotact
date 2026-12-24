@@ -1,123 +1,87 @@
+
 import {
   createContext,
   useContext,
   useState,
   useEffect,
-} from 'react';
+} from 'react'
 
-import { fetchTenantDetails } from '../services/tenantService';
+import { fetchTenantDetails } from '../services/tenantService'
 
-const ThemeContext = createContext(null);
+const ThemeContext = createContext(null)
 
 const defaultTheme = {
   primaryColor: '#2563eb',
-  secondaryColor: '#ffffff',
   primaryHover: '#1d4ed8',
   backgroundColor: '#ffffff',
   textColor: '#1f2937',
+  secondaryColor: '#ffffff',
   logo: '',
   companyName: '',
-};
+}
 
 export function ThemeProvider({ children }) {
-  const [theme, setTheme] = useState(defaultTheme);
-  const [tenant, setTenant] = useState(null);
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState(null);
+  const [theme, setTheme] = useState(defaultTheme)
+  const [tenant, setTenant] = useState(null)
+  const [loading, setLoading] = useState(false)
+  const [error, setError] = useState(null)
 
   useEffect(() => {
-    const hostname = window.location.hostname.toLowerCase();
+    const hostname = window.location.hostname.toLowerCase()
 
     const isTenantSubdomain =
-      hostname.endsWith('.localhost') ||
-      hostname.endsWith('.localtest.me');
+      (hostname.endsWith('.localhost') &&
+        hostname !== 'localhost') ||
+      (hostname.endsWith('.tenantos.com') &&
+        hostname !== 'tenantos.com')
 
-    if (!isTenantSubdomain) {
-      return;
-    }
+    if (!isTenantSubdomain) return
 
-    let isMounted = true;
-
-    const loadTenantTheme = async () => {
+    async function loadTenant() {
       try {
-        setLoading(true);
-        setError(null);
+        setLoading(true)
+        setError(null)
 
-        const data = await fetchTenantDetails();
+        const data = await fetchTenantDetails()
 
-        if (!isMounted) return;
-
-        const branding = data.branding || {};
-
-        setTenant(data);
+        setTenant(data)
 
         setTheme({
           primaryColor:
-            branding.primaryColor || defaultTheme.primaryColor,
-
-          secondaryColor:
-            branding.secondaryColor || defaultTheme.secondaryColor,
-
-          logo:
-            branding.logoUrl || defaultTheme.logo,
-
-          companyName:
-            data.organizationName || defaultTheme.companyName,
-
+            data.branding?.primaryColor || defaultTheme.primaryColor,
           primaryHover: defaultTheme.primaryHover,
+          secondaryColor:
+            data.branding?.secondaryColor || defaultTheme.secondaryColor,
           backgroundColor: defaultTheme.backgroundColor,
           textColor: defaultTheme.textColor,
-        });
+          logo: data.branding?.logoUrl || '',
+          companyName: data.organizationName || '',
+        })
       } catch (err) {
-        if (isMounted) {
-          setError(err.message);
-          setTheme(defaultTheme);
-        }
+        setError(err.message || 'Unable to fetch tenant details')
       } finally {
-        if (isMounted) {
-          setLoading(false);
-        }
+        setLoading(false)
       }
-    };
+    }
 
-    loadTenantTheme();
-
-    return () => {
-      isMounted = false;
-    };
-  }, []);
+    loadTenant()
+  }, [])
 
   useEffect(() => {
-    document.documentElement.style.setProperty(
-      '--primary-color',
-      theme.primaryColor
-    );
+    const root = document.documentElement
 
-    document.documentElement.style.setProperty(
-      '--secondary-color',
-      theme.secondaryColor
-    );
-
-    document.documentElement.style.setProperty(
-      '--primary-hover',
-      theme.primaryHover
-    );
-
-    document.documentElement.style.setProperty(
-      '--background-color',
-      theme.backgroundColor
-    );
-
-    document.documentElement.style.setProperty(
-      '--text-color',
-      theme.textColor
-    );
-  }, [theme]);
+    root.style.setProperty('--primary-color', theme.primaryColor)
+    root.style.setProperty('--secondary-color', theme.secondaryColor)
+    root.style.setProperty('--primary-hover', theme.primaryHover)
+    root.style.setProperty('--tenant-bg', theme.backgroundColor)
+    root.style.setProperty('--tenant-text', theme.textColor)
+  }, [theme])
 
   return (
     <ThemeContext.Provider
       value={{
         theme,
+        setTheme,
         tenant,
         loading,
         error,
@@ -125,17 +89,15 @@ export function ThemeProvider({ children }) {
     >
       {children}
     </ThemeContext.Provider>
-  );
+  )
 }
 
 export function useTheme() {
-  const context = useContext(ThemeContext);
+  const context = useContext(ThemeContext)
 
   if (!context) {
-    throw new Error(
-      'useTheme must be used within a ThemeProvider'
-    );
+    throw new Error('useTheme must be used within a ThemeProvider')
   }
 
-  return context;
+  return context
 }

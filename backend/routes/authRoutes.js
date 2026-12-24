@@ -4,35 +4,19 @@ const bcrypt = require("bcryptjs");
 const jwt = require("jsonwebtoken");
 
 const tenantMiddleware = require("../../middleware/tenantMiddleware");
+const getUserModel = require("../models/User");
+
 const {
     connectTenantBySubdomain
 } = require("../services/tenantConnectionService");
 
-const getUserModel = require("../models/User");
-
 const router = express.Router();
 
-// Generate JWT token
-function generateToken(user, tenant) {
-    if (!process.env.JWT_SECRET) {
-        throw new Error("JWT_SECRET is not configured");
-    }
+// Identify tenant from subdomain
+router.use(tenantMiddleware);
 
-    return jwt.sign(
-        {
-            userId: user._id.toString(),
-            tenantId: tenant.tenantId,
-            role: user.role
-        },
-        process.env.JWT_SECRET,
-        {
-            expiresIn: process.env.JWT_EXPIRES_IN || "1d"
-        }
-    );
-}
-
-// Connect to the correct tenant database
-async function tenantDatabaseMiddleware(req, res, next) {
+// Connect to the tenant database
+router.use(async (req, res, next) => {
     try {
         const { tenant, connection } =
             await connectTenantBySubdomain(req.tenantId);
@@ -42,7 +26,7 @@ async function tenantDatabaseMiddleware(req, res, next) {
 
         next();
     } catch (error) {
-        console.error("Tenant database error:", error.message);
+        console.error("Tenant connection error:", error.message);
 
         if (error.message === "Tenant not found") {
             return res.status(404).json({
@@ -66,49 +50,67 @@ async function tenantDatabaseMiddleware(req, res, next) {
             message: "Unable to connect to tenant database"
         });
     }
+});
+
+// Generate JWT token
+function generateToken(user, tenant) {
+    const secret = process.env.JWT_SECRET;
+
+    if (!secret) {
+        throw new Error("JWT_SECRET is not configured");
+    }
+
+    return jwt.sign(
+        {
+            userId: user._id,
+            email: user.email,
+            role: user.role,
+            tenantId: tenant.tenantId
+        },
+        secret,
+        {
+            expiresIn: process.env.JWT_EXPIRES_IN || "1d"
+        }
+    );
 }
 
-// Identify tenant first, then connect to its database
-router.use(tenantMiddleware);
-router.use(tenantDatabaseMiddleware);
-
-// REGISTER API
+// Register a new user
 router.post("/register", async (req, res) => {
     try {
-        const { name, email, password } = req.body || {};
+        const { name, email, password } = req.body;
 
-        if (
-            typeof name !== "string" ||
-            typeof email !== "string" ||
-            typeof password !== "string" ||
-            !name.trim() ||
-            !email.trim() ||
-            !password
-        ) {
+        if (!name || !email || !password) {
             return res.status(400).json({
                 success: false,
                 message: "Name, email and password are required"
             });
         }
 
-        const normalizedEmail = email.trim().toLowerCase();
-
-        if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalizedEmail)) {
+        if (
+            typeof name !== "string" ||
+            typeof email !== "string" ||
+            typeof password !== "string"
+        ) {
             return res.status(400).json({
                 success: false,
-                message: "Please enter a valid email"
+                message: "Invalid input data"
             });
         }
 
         if (password.length < 8) {
             return res.status(400).json({
                 success: false,
-                message: "Password must be at least 8 characters"
+                message: "Password must be at least 8 characters long"
             });
         }
 
-        if (!process.env.JWT_SECRET) {
-            throw new Error("JWT_SECRET is not configured");
+        const normalizedEmail = email.trim().toLowerCase();
+
+        if (!normalizedEmail) {
+            return res.status(400).json({
+                success: false,
+                message: "Valid email is required"
+            });
         }
 
         const User = getUserModel(req.tenantConnection);
@@ -120,17 +122,18 @@ router.post("/register", async (req, res) => {
         if (existingUser) {
             return res.status(409).json({
                 success: false,
-                message: "Email is already registered"
+                message: "User already exists"
             });
         }
 
-        const hashedPassword = await bcrypt.hash(password, 12);
+        const hashedPassword = await bcrypt.hash(password, 10);
 
         const user = await User.create({
             name: name.trim(),
             email: normalizedEmail,
-            password: hashedPassword,
-            role: "user"
+            passwordHash: hashedPassword,
+            role: "user",
+            status: "active"
         });
 
         const token = generateToken(user, req.tenant);
@@ -148,14 +151,14 @@ router.post("/register", async (req, res) => {
         });
 
     } catch (error) {
+        console.error("Registration error:", error);
+
         if (error.code === 11000) {
             return res.status(409).json({
                 success: false,
                 message: "Email is already registered"
             });
         }
-
-        console.error("Registration error:", error.message);
 
         return res.status(500).json({
             success: false,
@@ -164,25 +167,26 @@ router.post("/register", async (req, res) => {
     }
 });
 
-// LOGIN API
+// Login an existing user
 router.post("/login", async (req, res) => {
     try {
-        const { email, password } = req.body || {};
+        const { email, password } = req.body;
 
-        if (
-            typeof email !== "string" ||
-            typeof password !== "string" ||
-            !email.trim() ||
-            !password
-        ) {
+        if (!email || !password) {
             return res.status(400).json({
                 success: false,
                 message: "Email and password are required"
             });
         }
 
-        if (!process.env.JWT_SECRET) {
-            throw new Error("JWT_SECRET is not configured");
+        if (
+            typeof email !== "string" ||
+            typeof password !== "string"
+        ) {
+            return res.status(400).json({
+                success: false,
+                message: "Invalid input data"
+            });
         }
 
         const normalizedEmail = email.trim().toLowerCase();
@@ -190,8 +194,9 @@ router.post("/login", async (req, res) => {
         const User = getUserModel(req.tenantConnection);
 
         const user = await User.findOne({
-            email: normalizedEmail
-        });
+            email: normalizedEmail,
+            status: "active"
+        }).select("+passwordHash");
 
         if (!user) {
             return res.status(401).json({
@@ -202,7 +207,7 @@ router.post("/login", async (req, res) => {
 
         const isPasswordValid = await bcrypt.compare(
             password,
-            user.password
+            user.passwordHash
         );
 
         if (!isPasswordValid) {
@@ -223,11 +228,15 @@ router.post("/login", async (req, res) => {
                 name: user.name,
                 email: user.email,
                 role: user.role
+            },
+            organization: {
+                tenantId: req.tenant.tenantId,
+                organizationName: req.tenant.organizationName
             }
         });
 
     } catch (error) {
-        console.error("Login error:", error.message);
+        console.error("Login error:", error);
 
         return res.status(500).json({
             success: false,

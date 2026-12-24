@@ -16,8 +16,10 @@ function createTenantConnectionManager(options = {}) {
             : (subdomain) =>
                   require("./tenantService").findTenantBySubdomain(subdomain);
 
+    // Store tenant connections for reuse
     const tenantConnections = new Map();
 
+    // Safely close a connection
     async function closeQuietly(connection) {
         if (connection && typeof connection.close === "function") {
             try {
@@ -28,6 +30,7 @@ function createTenantConnectionManager(options = {}) {
         }
     }
 
+    // Get an existing connection or create a new one
     async function getTenantConnection(tenant) {
         if (!tenant || tenant.status !== "active") {
             throw new Error("Invalid or inactive tenant");
@@ -42,13 +45,17 @@ function createTenantConnectionManager(options = {}) {
             throw new Error("Invalid tenant database name");
         }
 
+        // Check whether a connection already exists
         const cachedPromise = tenantConnections.get(databaseName);
 
         if (cachedPromise) {
             try {
                 const cachedConnection = await cachedPromise;
 
-                if (cachedConnection && cachedConnection.readyState === 1) {
+                if (
+                    cachedConnection &&
+                    cachedConnection.readyState === 1
+                ) {
                     return cachedConnection;
                 }
 
@@ -65,6 +72,7 @@ function createTenantConnectionManager(options = {}) {
             }
         }
 
+        // Create and cache a new connection
         const connectionPromise = Promise.resolve().then(() =>
             connectionFactory(databaseName)
         );
@@ -75,12 +83,15 @@ function createTenantConnectionManager(options = {}) {
             const connection = await connectionPromise;
 
             if (!connection || connection.readyState !== 1) {
-                throw new Error("Tenant database connection is not ready");
+                throw new Error(
+                    "Tenant database connection is not ready"
+                );
             }
 
             return connection;
 
         } catch (error) {
+            // Remove failed connection from cache
             if (tenantConnections.get(databaseName) === connectionPromise) {
                 tenantConnections.delete(databaseName);
             }
@@ -89,13 +100,18 @@ function createTenantConnectionManager(options = {}) {
         }
     }
 
+    // Find tenant and connect to its database
     async function connectTenantBySubdomain(subdomain) {
         const tenant = await tenantLookup(subdomain);
         const connection = await getTenantConnection(tenant);
 
-        return { tenant, connection };
+        return {
+            tenant,
+            connection
+        };
     }
 
+    // Close all cached tenant connections
     async function closeTenantConnections() {
         const connections = [...tenantConnections.values()];
 
@@ -120,6 +136,7 @@ function createTenantConnectionManager(options = {}) {
     };
 }
 
+// Create the application connection manager
 const tenantConnectionManager = createTenantConnectionManager();
 
 module.exports = {

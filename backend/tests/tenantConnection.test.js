@@ -1,4 +1,3 @@
-
 const assert = require("node:assert/strict");
 
 const masterConnection = require("../config/masterDb");
@@ -29,7 +28,7 @@ async function runTests() {
 
         // Test 2: Reject inactive tenant
         await assert.rejects(
-           () => connectTenantBySubdomain("testinactive"),
+            () => connectTenantBySubdomain("companyb"),
             (error) => error.message === "Tenant is inactive"
         );
 
