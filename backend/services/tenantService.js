@@ -1,6 +1,4 @@
 
-const Tenant = require("../models/Tenant");
-
 const RESERVED_SUBDOMAINS = [
     "www",
     "admin",
@@ -11,7 +9,7 @@ const RESERVED_SUBDOMAINS = [
     "dashboard"
 ];
 
-const findTenantBySubdomain = async (subdomain, TenantModel = Tenant) => {
+const findTenantBySubdomain = async (subdomain, TenantModel) => {
     if (typeof subdomain !== "string" || !subdomain.trim()) {
         throw new Error("Subdomain is required");
     }
@@ -21,17 +19,24 @@ const findTenantBySubdomain = async (subdomain, TenantModel = Tenant) => {
     // Validate subdomain format: 2–50 characters
     const validSubdomain = /^[a-z0-9](?:[a-z0-9-]{0,48}[a-z0-9])$/;
 
-    if (!validSubdomain.test(normalizedSubdomain)) {
+    if (
+        normalizedSubdomain.length < 2 ||
+        normalizedSubdomain.length > 50 ||
+        !validSubdomain.test(normalizedSubdomain)
+    ) {
         throw new Error("Invalid subdomain");
     }
 
     // Reject reserved subdomains
     if (RESERVED_SUBDOMAINS.includes(normalizedSubdomain)) {
-        throw new Error("Invalid or reserved subdomain");
+        throw new Error("Reserved subdomain");
     }
 
+    // Load default Master Database model if not injected
+    const Tenant = TenantModel || require("../models/Tenant");
+
     // Find tenant in Master Database
-    const tenant = await TenantModel.findOne({
+    const tenant = await Tenant.findOne({
         subdomain: normalizedSubdomain
     });
 
@@ -46,4 +51,6 @@ const findTenantBySubdomain = async (subdomain, TenantModel = Tenant) => {
     return tenant;
 };
 
-module.exports = { findTenantBySubdomain };
+module.exports = {
+    findTenantBySubdomain
+};

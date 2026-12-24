@@ -1,3 +1,4 @@
+
 {
   "name": "tenantos",
   "version": "1.0.0",
@@ -6,6 +7,10 @@
   "scripts": {
     "start": "node server.js",
     "test": "node --test"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/siya1825/TenantOS-Infotact.git"
   },
   "keywords": [
     "tenantos",

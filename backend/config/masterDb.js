@@ -3,11 +3,7 @@ require("dotenv").config({
   path: require("path").resolve(__dirname, "../../.env")
 });
 
-const dns = require("dns");
 const mongoose = require("mongoose");
-
-// Use Google DNS to resolve MongoDB Atlas SRV records
-dns.setServers(["8.8.8.8", "8.8.4.4"]);
 
 const masterDbUri = process.env.MASTER_DB_URI;
 

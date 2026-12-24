@@ -1,16 +1,17 @@
+
 # Tenant Master Database - Test Cases
 
 ## 1. Purpose
 
 To verify that the TenantOS backend correctly identifies tenants using their subdomains, retrieves tenant information from the Master Database, establishes tenant-specific database connections and maintains data isolation between tenants.
 
-## 2. Tenant Lookup Test Cases
+## 2. Master Database and Tenant Lookup Test Cases
 
 | Test Case | Input | Expected Result |
 |---|---|---|
 | Existing active tenant | companyA | Return tenant details and databaseName |
 | Non-existing tenant | unknownCompany | Return Tenant not found error |
-| Inactive tenant | companyB | Reject the tenant connection |
+| Inactive tenant | companyB | Return Tenant is inactive error |
 | Empty subdomain | Empty value | Return Subdomain is required error |
 | Uppercase subdomain | COMPANYA | Normalize to lowercase and find the tenant |
 | Invalid subdomain | Invalid characters | Reject the subdomain |
@@ -23,9 +24,11 @@ To verify that the TenantOS backend correctly identifies tenants using their sub
 |---|---|
 | Connect to an active tenant database | Successfully establish a database connection |
 | Repeated connection request | Reuse the existing tenant connection |
-| Concurrent connection requests | Avoid creating duplicate connections |
+| Concurrent connection requests | Share one connection creation |
+| Different tenants | Create separate database connections |
 | Invalid database name | Reject the database connection |
-| Failed connection | Handle the error and remove the failed connection from the cache |
+| Failed connection | Remove the failed connection from the cache and allow retry |
+| Stale disconnected connection | Close the old connection and create a new connection |
 | Inactive tenant | Prevent database connection |
 
 ## 4. Tenant Data Isolation Test Cases
@@ -39,7 +42,24 @@ To verify that the TenantOS backend correctly identifies tenants using their sub
 | Access a missing tenant connection | Reject the operation |
 | Use an inactive tenant connection | Reject the operation |
 
-## 5. API Validation and Error Handling
+## 5. Middleware Test Cases
+
+Tenant middleware tests are maintained separately in:
+
+`tests/tenantMiddleware.test.js`
+
+These tests verify:
+
+- Valid Company A and Company B subdomains.
+- Rejection of reserved subdomains.
+- Rejection of invalid domains.
+- Rejection of special characters.
+- Rejection of short and excessively long tenant IDs.
+- Rejection of nested subdomains.
+- Rejection of tenant IDs starting or ending with a hyphen.
+- Correct handling of uppercase hostnames.
+
+## 6. API Validation and Error Handling
 
 | Test Case | Expected Result |
 |---|---|
@@ -52,21 +72,42 @@ To verify that the TenantOS backend correctly identifies tenants using their sub
 | Send malformed JSON | Return HTTP 400 with an error message |
 | Access an unknown route | Return HTTP 404 |
 
-## 6. Expected Outcome
+## 7. Expected Outcome
 
-The backend should correctly identify active tenants through their subdomains and retrieve their database mapping from the Master Database.
+The backend should:
 
-Each tenant should use its own database connection, and project data should remain isolated between different tenants.
+- Identify tenants using their subdomains.
+- Retrieve tenant information from the Master Database.
+- Return only active tenant details.
+- Map each tenant to its correct databaseName.
+- Reuse healthy database connections.
+- Replace stale or disconnected connections.
+- Handle concurrent connection requests safely.
+- Keep each tenant's project data isolated.
+- Reject inactive tenants and invalid requests with appropriate error responses.
 
-Invalid requests, inactive tenants and incorrect subdomains should be rejected with appropriate error responses.
+## 8. Testing Status
 
-## 7. Testing Status
+The following areas have been covered by the existing test cases and manual verification:
 
-- Tenant lookup and subdomain validation tested.
-- Master Database connection verified.
-- Active and inactive tenant handling verified.
-- Tenant database connection and connection reuse tested.
-- Tenant-specific project APIs tested.
-- Company A and Company B project data isolation manually verified.
-- API validation and error handling tested.
-- Automated test suite: 35
+- Tenant lookup and subdomain validation.
+- Master Database Atlas connectivity.
+- Active and inactive tenant handling.
+- Tenant database connection and connection reuse.
+- Concurrent connection requests.
+- Failed connection retry handling.
+- Stale connection replacement.
+- Tenant-specific project APIs.
+- Company A and Company B project data isolation.
+- API validation and error handling.
+- Middleware validation.
+
+**Final test count:** To be confirmed after running the complete test suite following the merge.
+
+## 9. Final Verification
+
+Run the following command from the backend project root:
+
+`npm test`
+
+Confirm that Master Database connectivity, tenant lookup, tenant connection management, middleware, project isolation and API validation tests pass in the configured environment.

@@ -35,7 +35,10 @@ app.get("/api/tenant", tenantMiddleware, async (req, res) => {
         const { tenant, connection } =
             await connectTenantBySubdomain(req.tenantId);
 
-        res.status(200).json({
+        req.tenant = tenant;
+        req.tenantConnection = connection;
+
+        return res.status(200).json({
             success: true,
             tenantId: tenant.subdomain,
             organizationName: tenant.organizationName,
@@ -79,7 +82,7 @@ app.get("/api/tenant", tenantMiddleware, async (req, res) => {
 
 // Handle unknown routes
 app.use((req, res) => {
-    res.status(404).json({
+    return res.status(404).json({
         success: false,
         message: "Route not found"
     });
@@ -98,13 +101,18 @@ app.use((err, req, res, next) => {
         });
     }
 
-    console.error("Server error:", err.message);
+    console.error("Server error:", errorMessage(err));
 
     return res.status(500).json({
         success: false,
         message: "Internal server error"
     });
 });
+
+// Safely get error message
+function errorMessage(error) {
+    return error?.message || "Unknown error";
+}
 
 // Export app for automated testing
 module.exports = app;

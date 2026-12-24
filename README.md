@@ -1,3 +1,4 @@
+
 # TenantOS – Multi-Tenant B2B SaaS Platform
 
 ## Project Overview
@@ -34,16 +35,33 @@ The goal is to build a secure platform where multiple organizations (tenants) ca
 - Connection pooling and caching
 - Usage tracking and subscription-based billing (planned)
 
+## Master Database Mapping
+
+The master database stores tenant information and maps each tenant's subdomain to its respective database.
+
+Current implementation includes:
+
+- Tenant Mongoose schema.
+- Tenant identification using subdomains.
+- Database name mapping for each tenant.
+- Active and inactive tenant validation.
+- Subdomain format validation.
+- Automated unit tests for tenant lookup.
+
+Master Database: `tenantOS_master`
+
+Collection: `tenants`
+
 ## Team Members
 
-- Siya Dhamija – Team Leader
-- Drishti Bauddh – Team Member
-- Gayathri – Team Member
-- Nisha Prasad – Team Member
+- Siya Dhamija - Team Leader
+- Drishti Bauddh - Team Member
+- Gayathri - Team Member
+- Nisha Prasad - Team Member
 
 ## Project Duration
 
-5 December 2026 – 5 January 2027
+5 December 2026 - 5 January 2027
 
 ## Project Status
 
@@ -175,4 +193,3 @@ Verified the following scenarios:
 - Verified successful login using existing tenant credentials.
 - Verified JWT token and user information storage in browser storage.
 - Verified tenant-specific authentication behavior through backend testing.
-

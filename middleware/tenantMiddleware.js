@@ -42,7 +42,6 @@ function tenantMiddleware(req, res, next) {
     if (hostname.endsWith(".localhost")) {
         tenantId = hostname.slice(0, -".localhost".length);
 
-        // Reject nested subdomains
         if (tenantId.includes(".")) {
             return res.status(400).json({
                 success: false,
