@@ -1,22 +1,211 @@
+#root {
+  min-height: 100vh;
+  width: 100%;
+  margin: 0;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  font-family: Arial, sans-serif;
+  background: var(--tenant-bg);
+  color: var(--tenant-text);
+}
+
+/* Tenant Pages */
 .page {
   min-height: 100vh;
   display: flex;
   flex-direction: column;
-  justify-content: center;
   align-items: center;
-  padding: 24px;
+  justify-content: center;
+  padding: 30px 20px;
   text-align: center;
-  font-family: Arial, sans-serif;
-  background: #f8fafc;
-  color: #1e293b;
 }
 
 .page h1 {
-  color: #2563eb;
+  font-size: clamp(30px, 5vw, 46px);
+  color: var(--tenant-text);
   margin-bottom: 12px;
 }
 
+.page h2 {
+  font-size: 24px;
+  color: var(--primary-color);
+  margin: 12px 0;
+}
+
 .page p {
-  color: #64748b;
-  margin: 6px 0;
+  font-size: 16px;
+  color: var(--tenant-text);
+  line-height: 1.7;
+}
+
+/* Organization Branding - Task 4 */
+.organization-branding {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 20px;
+}
+
+.organization-logo {
+  width: 100px;
+  height: 100px;
+  object-fit: contain;
+  border-radius: 12px;
+}
+
+.organization-logo-fallback {
+  width: 100px;
+  height: 100px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 12px;
+  background: var(--primary-color);
+  color: white;
+  font-size: 42px;
+  font-weight: bold;
+}
+
+/* Login UI */
+.login-container {
+  min-height: 100vh;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  padding: 20px;
+  background: var(--tenant-bg);
+}
+
+.login-box {
+  width: 350px;
+  max-width: 100%;
+  padding: 30px;
+  background: var(--bg);
+  border-radius: 12px;
+  box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
+}
+
+.login-box h1,
+.login-box h2 {
+  text-align: center;
+  color: var(--primary-color);
+}
+
+.login-box p {
+  text-align: center;
+  color: var(--tenant-text);
+}
+
+.login-box label {
+  display: block;
+  margin-top: 10px;
+}
+
+.login-box input:not([type="checkbox"]) {
+  width: 100%;
+  padding: 12px;
+  margin: 8px 0 18px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+}
+
+.login-box button {
+  width: 100%;
+  padding: 12px;
+  background: var(--primary-color);
+  color: white;
+  border: none;
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+.login-box button:hover {
+  background: var(--primary-hover);
+}
+
+.password-wrapper {
+  position: relative;
+}
+
+.password-wrapper input {
+  padding-right: 65px;
+}
+
+.login-box .toggle-password {
+  position: absolute;
+  right: 10px;
+  top: 10px;
+  width: auto;
+  padding: 8px;
+  background: transparent;
+  color: var(--primary-color);
+}
+
+.login-box .toggle-password:hover {
+  background: transparent;
+}
+
+.login-options {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 20px;
+  font-size: 13px;
+}
+
+.login-box .login-options label {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  margin: 0;
+}
+
+.login-options input[type="checkbox"] {
+  margin: 0;
+}
+
+.login-options a {
+  color: var(--primary-color);
+  text-decoration: none;
+}
+
+.login-options a:hover {
+  text-decoration: underline;
+}
+
+.login-button {
+  width: 100%;
+}
+
+/* Mobile Responsive */
+@media (max-width: 600px) {
+  .page {
+    padding: 20px;
+  }
+
+  .page h1 {
+    font-size: 30px;
+  }
+
+  .page h2 {
+    font-size: 21px;
+  }
+
+  .login-box {
+    padding: 24px;
+  }
+
+  .organization-logo,
+  .organization-logo-fallback {
+    width: 80px;
+    height: 80px;
+  }
 }

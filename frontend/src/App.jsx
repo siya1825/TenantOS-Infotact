@@ -1,8 +1,7 @@
-
 import { Routes, Route } from 'react-router-dom'
-import Login from './Login.jsx'
 import './App.css'
 import { useTheme } from './context/ThemeContext'
+import Login from './Login.jsx'
 
 const RESERVED_SUBDOMAINS = [
   'www',
@@ -17,12 +16,14 @@ const RESERVED_SUBDOMAINS = [
 function validateTenantId(tenantId) {
   if (typeof tenantId !== 'string') return false
 
-  const tenantPattern = /^[a-z0-9](?:[a-z0-9-]{0,48}[a-z0-9])?$/
+  // Tenant ID must be 2-50 characters.
+  // Only lowercase letters, numbers and internal hyphens are allowed.
+  const tenantPattern = /^[a-z0-9](?:[a-z0-9-]{0,48}[a-z0-9])$/
 
-  if (!tenantPattern.test(tenantId)) return false
-  if (RESERVED_SUBDOMAINS.includes(tenantId)) return false
-
-  return true
+  return (
+    tenantPattern.test(tenantId) &&
+    !RESERVED_SUBDOMAINS.includes(tenantId)
+  )
 }
 
 function getTenantFromHostname() {
@@ -36,7 +37,7 @@ function getTenantFromHostname() {
     return { status: 'local' }
   }
 
-  let tenantId = null
+  let tenantId
 
   if (hostname.endsWith('.localhost')) {
     tenantId = hostname.slice(0, -'.localhost'.length)
@@ -46,15 +47,21 @@ function getTenantFromHostname() {
     return { status: 'invalid' }
   }
 
-  if (tenantId.includes('.') || !validateTenantId(tenantId)) {
+  if (
+    tenantId.includes('.') ||
+    !validateTenantId(tenantId)
+  ) {
     return { status: 'invalid' }
   }
 
-  return { status: 'valid', tenantId }
+  return {
+    status: 'valid',
+    tenantId,
+  }
 }
 
 function TenantHome({ tenantId }) {
-  const { tenant, loading, error } = useTheme()
+  const { theme, tenant, loading, error } = useTheme()
 
   if (loading) {
     return (
@@ -83,7 +90,15 @@ function TenantHome({ tenantId }) {
     )
   }
 
-  return <Login tenantName={tenant.organizationName || tenantId} />
+  return (
+    <Login
+      tenantName={
+        theme.companyName ||
+        tenant.organizationName ||
+        tenantId
+      }
+    />
+  )
 }
 
 function InvalidTenant() {
