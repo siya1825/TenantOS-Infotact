@@ -1,0 +1,22 @@
+{
+  "name": "tenantos",
+  "version": "1.0.0",
+  "description": "Multi-Tenant B2B SaaS Architecture - MERN Stack Project",
+  "main": "index.js",
+  "scripts": {
+  "start": "node server.js",
+  "test": "node --test"
+},
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/siya1825/TenantOS-Infotact.git"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "dependencies": {
+    "dotenv": "^18.0.10",
+    "express": "^5.3.0",
+    "mongoose": "^9.13.5"
+  }
+}
