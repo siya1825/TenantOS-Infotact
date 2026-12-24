@@ -1,8 +1,10 @@
 
 const { test, before, after } = require("node:test");
-const assert = require("node:assert");
+const assert = require("node:assert/strict");
 const http = require("node:http");
+
 const app = require("../../server");
+
 const {
     closeTenantConnections
 } = require("../services/tenantConnectionService");
@@ -48,10 +50,14 @@ function sendRequest(path, method = "GET", body = undefined) {
             });
 
             res.on("end", () => {
-                resolve({
-                    status: res.statusCode,
-                    data: JSON.parse(responseBody)
-                });
+                try {
+                    resolve({
+                        status: res.statusCode,
+                        data: JSON.parse(responseBody)
+                    });
+                } catch (error) {
+                    reject(error);
+                }
             });
         });
 
@@ -64,25 +70,7 @@ function sendRequest(path, method = "GET", body = undefined) {
         req.end();
     });
 }
-after(async () => {
-    // Close temporary HTTP server
-    await new Promise((resolve, reject) => {
-        server.closeAllConnections();
 
-        server.close((error) => {
-            if (error) reject(error);
-            else resolve();
-        });
-    });
-
-    // Close cached tenant database connections
-    await closeTenantConnections();
-
-    // Close master database connection
-    if (masterConnection.readyState !== 0) {
-        await masterConnection.close();
-    }
-});
 // Test 1: Malformed JSON
 test("Malformed JSON returns 400 JSON response", async () => {
     const response = await sendRequest(
@@ -91,9 +79,9 @@ test("Malformed JSON returns 400 JSON response", async () => {
         '{"name":"Broken Project",}'
     );
 
-    assert.strictEqual(response.status, 400);
-    assert.strictEqual(response.data.success, false);
-    assert.strictEqual(
+    assert.equal(response.status, 400);
+    assert.equal(response.data.success, false);
+    assert.equal(
         response.data.message,
         "Invalid JSON request body"
     );
@@ -107,8 +95,8 @@ test("Empty project body returns 400", async () => {
         "{}"
     );
 
-    assert.strictEqual(response.status, 400);
-    assert.strictEqual(
+    assert.equal(response.status, 400);
+    assert.equal(
         response.data.message,
         "Project name is required"
     );
@@ -118,10 +106,30 @@ test("Empty project body returns 400", async () => {
 test("Server remains available after malformed JSON", async () => {
     const response = await sendRequest("/");
 
-    assert.strictEqual(response.status, 200);
-    assert.strictEqual(response.data.success, true);
-    assert.strictEqual(
+    assert.equal(response.status, 200);
+    assert.equal(response.data.success, true);
+    assert.equal(
         response.data.message,
         "TenantOS Backend is running"
     );
+});
+
+// Close server and database connections
+after(async () => {
+    if (server) {
+        await new Promise((resolve, reject) => {
+            server.closeAllConnections();
+
+            server.close((error) => {
+                if (error) reject(error);
+                else resolve();
+            });
+        });
+    }
+
+    await closeTenantConnections();
+
+    if (masterConnection.readyState !== 0) {
+        await masterConnection.close();
+    }
 });

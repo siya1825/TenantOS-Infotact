@@ -1,4 +1,3 @@
-
 const RESERVED_SUBDOMAINS = [
     "www",
     "admin",

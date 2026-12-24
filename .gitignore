@@ -1,5 +1,9 @@
+
 node_modules/
 .env
 .vscode/
+<<<<<<< HEAD
+=======
 dist/
 backend/config/masterDb.js.backup
+>>>>>>> origin/main

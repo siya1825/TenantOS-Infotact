@@ -8,15 +8,22 @@ const {
     connectTenantBySubdomain
 } = require("./backend/services/tenantConnectionService");
 
-const app = express();
+// Import routes
 const tenantProjectRoutes = require("./backend/routes/tenantProjectRoutes");
 const authRoutes = require("./backend/routes/authRoutes");
+
+const app = express();
+
+// Middleware
 app.use(express.json());
+
+// API Routes
 app.use("/api/projects", tenantProjectRoutes);
 app.use("/api/auth", authRoutes);
+
 // Backend health check
 app.get("/", (req, res) => {
-    res.status(200).json({
+    return res.status(200).json({
         success: true,
         message: "TenantOS Backend is running"
     });
@@ -28,21 +35,23 @@ app.get("/api/tenant", tenantMiddleware, async (req, res) => {
         const { tenant, connection } =
             await connectTenantBySubdomain(req.tenantId);
 
-        
-res.status(200).json({
-    success: true,
-    tenantId: tenant.subdomain,
-    organizationName: tenant.organizationName,
-    databaseName: connection.name,
+        req.tenant = tenant;
+        req.tenantConnection = connection;
 
-    branding: {
-        logoUrl: tenant.branding?.logoUrl || "",
-        primaryColor: tenant.branding?.primaryColor || "#2563EB",
-        secondaryColor: tenant.branding?.secondaryColor || "#FFFFFF"
-    },
+        return res.status(200).json({
+            success: true,
+            tenantId: tenant.subdomain,
+            organizationName: tenant.organizationName,
+            databaseName: connection.name,
 
-    message: "Tenant identified and database connected successfully"
-});
+            branding: {
+                logoUrl: tenant.branding?.logoUrl || "",
+                primaryColor: tenant.branding?.primaryColor || "#2563EB",
+                secondaryColor: tenant.branding?.secondaryColor || "#FFFFFF"
+            },
+
+            message: "Tenant identified and database connected successfully"
+        });
 
     } catch (error) {
         console.error("Tenant connection error:", error.message);
@@ -64,7 +73,7 @@ res.status(200).json({
             });
         }
 
-        res.status(500).json({
+        return res.status(500).json({
             success: false,
             message: "Unable to connect to tenant database"
         });
@@ -73,11 +82,16 @@ res.status(200).json({
 
 // Handle unknown routes
 app.use((req, res) => {
-    res.status(404).json({
+    return res.status(404).json({
         success: false,
         message: "Route not found"
     });
 });
+
+// Safely get error message
+function errorMessage(error) {
+    return error?.message || "Unknown error";
+}
 
 // Handle malformed JSON and other application errors
 app.use((err, req, res, next) => {
@@ -92,7 +106,7 @@ app.use((err, req, res, next) => {
         });
     }
 
-    console.error("Server error:", err.message);
+    console.error("Server error:", errorMessage(err));
 
     return res.status(500).json({
         success: false,

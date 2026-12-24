@@ -1,4 +1,3 @@
-
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const http = require("node:http");
@@ -46,10 +45,14 @@ function sendRequest(body) {
             });
 
             response.on("end", () => {
-                resolve({
-                    status: response.statusCode,
-                    data: JSON.parse(responseBody)
-                });
+                try {
+                    resolve({
+                        status: response.statusCode,
+                        data: JSON.parse(responseBody)
+                    });
+                } catch (error) {
+                    reject(error);
+                }
             });
         });
 

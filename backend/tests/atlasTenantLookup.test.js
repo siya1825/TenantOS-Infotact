@@ -26,7 +26,14 @@ async function runTests() {
     console.log("Database:", activeTenant.databaseName);
     console.log("Status:", activeTenant.status);
 
-    // Test 2: Inactive tenant must be rejected
+    // Check Company B directly in Atlas
+    const companyBRecords = await Tenant.find({
+      subdomain: "companyb"
+    }).lean();
+
+    console.log("\nCompany B records:", companyBRecords);
+
+    // Test 2: Inactive tenant rejection
     await assert.rejects(
       () => findTenantBySubdomain("companyb", Tenant),
       (error) => error.message === "Tenant is inactive",
@@ -34,13 +41,11 @@ async function runTests() {
     );
 
     console.log("\nPASS: Inactive tenant rejection");
-
     console.log("\nAll Atlas integration tests passed!");
 
   } catch (error) {
     console.error("\nATLAS INTEGRATION TEST FAILED:");
     console.error(error);
-
     process.exitCode = 1;
 
   } finally {

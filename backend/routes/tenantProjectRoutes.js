@@ -2,6 +2,7 @@
 const express = require("express");
 
 const tenantMiddleware = require("../../middleware/tenantMiddleware");
+const authMiddleware = require("../../middleware/authMiddleware");
 
 const {
     connectTenantBySubdomain
@@ -11,7 +12,7 @@ const getTenantProjectModel = require("../models/TenantProject");
 
 const router = express.Router();
 
-// Middleware to identify tenant and connect its database
+// Connect to the correct tenant database
 async function tenantDatabaseMiddleware(req, res, next) {
     try {
         const { tenant, connection } =
@@ -21,7 +22,6 @@ async function tenantDatabaseMiddleware(req, res, next) {
         req.tenantConnection = connection;
 
         next();
-
     } catch (error) {
         console.error("Tenant database error:", error.message);
 
@@ -49,7 +49,7 @@ async function tenantDatabaseMiddleware(req, res, next) {
     }
 }
 
-// Validate project request before database connection
+// Validate project request
 function validateProjectBody(req, res, next) {
     if (
         !req.body ||
@@ -84,14 +84,15 @@ function validateProjectBody(req, res, next) {
     next();
 }
 
-// Apply tenant identification to all project routes
+// Identify tenant for all project routes
 router.use(tenantMiddleware);
 
-// Create a project in the current tenant database
+// Create project
 router.post(
     "/",
     validateProjectBody,
     tenantDatabaseMiddleware,
+    authMiddleware,
     async (req, res) => {
         try {
             const { name, description } = req.body;
@@ -122,31 +123,36 @@ router.post(
     }
 );
 
-// Get projects only from the current tenant database
-router.get("/", tenantDatabaseMiddleware, async (req, res) => {
-    try {
-        const Project = getTenantProjectModel(
-            req.tenantConnection
-        );
+// Get projects
+router.get(
+    "/",
+    tenantDatabaseMiddleware,
+    authMiddleware,
+    async (req, res) => {
+        try {
+            const Project = getTenantProjectModel(
+                req.tenantConnection
+            );
 
-        const projects = await Project.find().sort({
-            createdAt: -1
-        });
+            const projects = await Project.find().sort({
+                createdAt: -1
+            });
 
-        return res.status(200).json({
-            success: true,
-            count: projects.length,
-            projects
-        });
+            return res.status(200).json({
+                success: true,
+                count: projects.length,
+                projects
+            });
 
-    } catch (error) {
-        console.error("Get projects error:", error.message);
+        } catch (error) {
+            console.error("Get projects error:", error.message);
 
-        return res.status(500).json({
-            success: false,
-            message: "Unable to retrieve projects"
-        });
+            return res.status(500).json({
+                success: false,
+                message: "Unable to retrieve projects"
+            });
+        }
     }
-});
+);
 
 module.exports = router;

@@ -1,51 +1,56 @@
 
-const reservedSubdomains = [
-  "www",
-  "admin",
-  "api",
-  "mail",
-  "ftp",
-  "support",
-  "dashboard"
+const RESERVED_SUBDOMAINS = [
+    "www",
+    "admin",
+    "api",
+    "mail",
+    "ftp",
+    "support",
+    "dashboard"
 ];
 
 const findTenantBySubdomain = async (subdomain, TenantModel) => {
-  if (typeof subdomain !== "string" || !subdomain.trim()) {
-    throw new Error("Subdomain is required");
-  }
+    if (typeof subdomain !== "string" || !subdomain.trim()) {
+        throw new Error("Subdomain is required");
+    }
 
-  const normalizedSubdomain = subdomain.trim().toLowerCase();
+    const normalizedSubdomain = subdomain.trim().toLowerCase();
 
-  // Match tenant middleware rules: 2 to 50 characters
-  if (
-    normalizedSubdomain.length < 2 ||
-    normalizedSubdomain.length > 50 ||
-    !/^[a-z0-9](?:[a-z0-9-]*[a-z0-9])?$/.test(normalizedSubdomain)
-  ) {
-    throw new Error("Invalid subdomain");
-  }
+    // Validate subdomain format: 2–50 characters
+    const validSubdomain = /^[a-z0-9](?:[a-z0-9-]{0,48}[a-z0-9])$/;
 
-  if (reservedSubdomains.includes(normalizedSubdomain)) {
-    throw new Error("Reserved subdomain");
-  }
+    if (
+        normalizedSubdomain.length < 2 ||
+        normalizedSubdomain.length > 50 ||
+        !validSubdomain.test(normalizedSubdomain)
+    ) {
+        throw new Error("Invalid subdomain");
+    }
 
-  const Tenant = TenantModel || require("../models/Tenant");
+    // Reject reserved subdomains
+    if (RESERVED_SUBDOMAINS.includes(normalizedSubdomain)) {
+        throw new Error("Reserved subdomain");
+    }
 
-  const tenant = await Tenant.findOne({
-    subdomain: normalizedSubdomain
-  });
+    // Load default Master Database model if not injected
+    const Tenant = TenantModel || require("../models/Tenant");
 
-  if (!tenant) {
-    throw new Error("Tenant not found");
-  }
+    // Find tenant in Master Database
+    const tenant = await Tenant.findOne({
+        subdomain: normalizedSubdomain
+    });
 
-  if (tenant.status !== "active") {
-    throw new Error("Tenant is inactive");
-  }
+    if (!tenant) {
+        throw new Error("Tenant not found");
+    }
 
-  return tenant;
+    if (tenant.status !== "active") {
+        throw new Error("Tenant is inactive");
+    }
+
+    return tenant;
 };
 
 module.exports = {
-  findTenantBySubdomain
+    findTenantBySubdomain
 };

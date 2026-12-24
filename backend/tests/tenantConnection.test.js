@@ -1,4 +1,3 @@
-
 const assert = require("node:assert/strict");
 
 const masterConnection = require("../config/masterDb");

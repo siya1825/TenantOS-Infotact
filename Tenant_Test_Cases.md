@@ -3,62 +3,111 @@
 
 ## 1. Purpose
 
-To verify tenant lookup, tenant database connection management, and tenant isolation support in the TenantOS backend.
+To verify that the TenantOS backend correctly identifies tenants using their subdomains, retrieves tenant information from the Master Database, establishes tenant-specific database connections and maintains data isolation between tenants.
 
-## 2. Master Database Test Cases
+## 2. Master Database and Tenant Lookup Test Cases
 
 | Test Case | Input | Expected Result |
 |---|---|---|
 | Existing active tenant | companyA | Return tenant details and databaseName |
-| Non-existing tenant | unknownCompany | Tenant not found error |
-| Inactive tenant | companyB | Tenant is inactive error |
-| Empty subdomain | Empty value | Subdomain is required error |
-| Uppercase subdomain | COMPANYA | Normalize to lowercase and find tenant |
-| Reserved subdomain | admin | Reject reserved subdomain |
+| Non-existing tenant | unknownCompany | Return Tenant not found error |
+| Inactive tenant | companyB | Return Tenant is inactive error |
+| Empty subdomain | Empty value | Return Subdomain is required error |
+| Uppercase subdomain | COMPANYA | Normalize to lowercase and find the tenant |
+| Invalid subdomain | Invalid characters | Reject the subdomain |
+| Reserved subdomain | admin, api, www | Reject the reserved subdomain |
+| Invalid domain | google.com | Return Invalid tenant domain error |
 
-## 3. Tenant Connection Manager Test Cases
+## 3. Tenant Database Connection Test Cases
 
-| Test Case | Expected Result | Status |
-|---|---|---|
-| Reuse connected connection | Return cached connection | PASS |
-| Stale disconnected connection | Close old connection and create new connection | PASS |
-| Concurrent requests | Share one connection creation | PASS |
-| Inactive tenant | Reject connection request | PASS |
-| Failed connection attempt | Remove failed promise from cache and allow retry | PASS |
+| Test Case | Expected Result |
+|---|---|
+| Connect to an active tenant database | Successfully establish a database connection |
+| Repeated connection request | Reuse the existing tenant connection |
+| Concurrent connection requests | Share one connection creation |
+| Different tenants | Create separate database connections |
+| Invalid database name | Reject the database connection |
+| Failed connection | Remove the failed connection from the cache and allow retry |
+| Stale disconnected connection | Close the old connection and create a new connection |
+| Inactive tenant | Prevent database connection |
 
-## 4. Middleware Test Cases
+## 4. Tenant Data Isolation Test Cases
+
+| Test Case | Expected Result |
+|---|---|
+| Retrieve Company A projects | Return only Company A projects |
+| Retrieve Company B projects | Return only Company B projects |
+| Create a project for Company A | Store the project in Company A's database |
+| Create a project for Company B | Store the project in Company B's database |
+| Access a missing tenant connection | Reject the operation |
+| Use an inactive tenant connection | Reject the operation |
+
+## 5. Middleware Test Cases
 
 Tenant middleware tests are maintained separately in:
 
 `tests/tenantMiddleware.test.js`
 
-These tests should be executed as part of the complete backend test suite.
+These tests verify:
 
-## 5. Testing Status
+- Valid Company A and Company B subdomains.
+- Rejection of reserved subdomains.
+- Rejection of invalid domains.
+- Rejection of special characters.
+- Rejection of short and excessively long tenant IDs.
+- Rejection of nested subdomains.
+- Rejection of tenant IDs starting or ending with a hyphen.
+- Correct handling of uppercase hostnames.
 
-- Tenant connection manager tests: 5 passed.
-- Tenant middleware tests: 14 passed.
-- Master Database Atlas integration tests: Passed.
-- Complete backend test suite: 31 passed, 0 failed.
+## 6. API Validation and Error Handling
 
-All backend tests completed successfully using `npm test`.
+| Test Case | Expected Result |
+|---|---|
+| Create project with an empty name | Return HTTP 400 |
+| Create project with spaces-only name | Return HTTP 400 |
+| Create project without a name | Return HTTP 400 |
+| Send a non-string description | Return HTTP 400 |
+| Send an array as request body | Return HTTP 400 |
+| Send a null request body | Return HTTP 400 |
+| Send malformed JSON | Return HTTP 400 with an error message |
+| Access an unknown route | Return HTTP 404 |
 
-## 6. Expected Outcome
+## 7. Expected Outcome
 
 The backend should:
 
 - Identify tenants using their subdomains.
+- Retrieve tenant information from the Master Database.
 - Return only active tenant details.
 - Map each tenant to its correct databaseName.
 - Reuse healthy database connections.
 - Replace stale or disconnected connections.
 - Handle concurrent connection requests safely.
-- Prevent inactive tenants from accessing their databases.
+- Keep each tenant's project data isolated.
+- Reject inactive tenants and invalid requests with appropriate error responses.
 
-## 7. Final Verification
+## 8. Testing Status
+
+The following areas have been covered by the existing test cases and manual verification:
+
+- Tenant lookup and subdomain validation.
+- Master Database Atlas connectivity.
+- Active and inactive tenant handling.
+- Tenant database connection and connection reuse.
+- Concurrent connection requests.
+- Failed connection retry handling.
+- Stale connection replacement.
+- Tenant-specific project APIs.
+- Company A and Company B project data isolation.
+- API validation and error handling.
+- Middleware validation.
+
+**Final test count:** To be confirmed after running the complete test suite following the merge.
+
+## 9. Final Verification
 
 Run the following command from the backend project root:
 
 `npm test`
 
-Confirm that Master Database connectivity, tenant lookup, tenant connection management, and middleware tests pass in the configured environment.
+Confirm that Master Database connectivity, tenant lookup, tenant connection management, middleware, project isolation and API validation tests pass in the configured environment.
