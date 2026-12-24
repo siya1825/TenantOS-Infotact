@@ -4,24 +4,26 @@ import { useTheme } from './context/ThemeContext.jsx'
 import './Login.css'
 
 function Login({ tenantName = 'Your Organization' }) {
-  const { theme } = useTheme()
+  const {
+    theme,
+    loading: tenantLoading,
+    error: tenantError,
+  } = useTheme()
+
+  const organizationName = theme.companyName || tenantName
 
   const [darkMode, setDarkMode] = useState(false)
   const [showPassword, setShowPassword] = useState(false)
   const [error, setError] = useState('')
-  const [success, setSuccess] = useState('')
   const [rememberMe, setRememberMe] = useState(false)
-  const [loading, setLoading] = useState(false)
 
   const toggleTheme = () => {
     setDarkMode(!darkMode)
   }
 
-  const handleSubmit = async (e) => {
+  const handleSubmit = (e) => {
     e.preventDefault()
-
     setError('')
-    setSuccess('')
 
     const email = e.target.email.value.trim()
     const password = e.target.password.value
@@ -38,54 +40,20 @@ function Login({ tenantName = 'Your Organization' }) {
       return
     }
 
-    if (password.length < 8) {
-      setError('Password must be at least 8 characters')
+    if (password.length < 6) {
+      setError('Password must be at least 6 characters')
       return
     }
 
-    try {
-      setLoading(true)
+    setError('Authentication is not connected yet.')
+  }
 
-      const response = await fetch('/api/auth/login', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({
-          email,
-          password,
-        }),
-      })
+  if (tenantLoading) {
+    return <p>Loading organization details...</p>
+  }
 
-      const data = await response.json()
-
-      if (!response.ok || !data.success) {
-        setError(data.message || 'Login failed. Please try again.')
-        return
-      }
-
-      if (!data.token) {
-        setError('Authentication token was not received.')
-        return
-      }
-
-      // Store token according to Remember Me selection
-      localStorage.removeItem('token')
-      sessionStorage.removeItem('token')
-
-      const storage = rememberMe ? localStorage : sessionStorage
-
-      storage.setItem('token', data.token)
-      storage.setItem('user', JSON.stringify(data.user))
-
-      setSuccess(`Welcome back, ${data.user.name}!`)
-      e.target.reset()
-    } catch (err) {
-      console.error('Login error:', err)
-      setError('Unable to connect to server. Please try again.')
-    } finally {
-      setLoading(false)
-    }
+  if (tenantError) {
+    return <p>{tenantError}</p>
   }
 
   return (
@@ -110,7 +78,7 @@ function Login({ tenantName = 'Your Organization' }) {
             {theme.logo && (
               <img
                 src={theme.logo}
-                alt={`${tenantName} logo`}
+                alt={`${organizationName} logo`}
                 className="tenant-logo"
               />
             )}
@@ -170,7 +138,7 @@ function Login({ tenantName = 'Your Organization' }) {
               <h2>Sign in to your account</h2>
 
               <p>
-                Access your {tenantName} workspace.
+                Access your {organizationName} workspace.
               </p>
             </div>
 
@@ -232,10 +200,7 @@ function Login({ tenantName = 'Your Organization' }) {
                 <button
                   type="button"
                   className="forgot-password"
-                  onClick={() => {
-                    setError('Password reset is not connected yet.')
-                    setSuccess('')
-                  }}
+                  onClick={() => setError('Password reset is not connected yet.')}
                 >
                   Forgot password?
                 </button>
@@ -244,10 +209,8 @@ function Login({ tenantName = 'Your Organization' }) {
               <button
                 type="submit"
                 className="login-button"
-                disabled={loading}
               >
-                {loading ? 'Signing in...' : 'Sign in'}
-                <span>→</span>
+                Sign in <span>→</span>
               </button>
 
               {error && (
@@ -255,13 +218,6 @@ function Login({ tenantName = 'Your Organization' }) {
                   {error}
                 </p>
               )}
-
-              {success && (
-                <p className="form-message" role="status">
-                  {success}
-                </p>
-              )}
-
             </form>
 
             <div className="security-note">

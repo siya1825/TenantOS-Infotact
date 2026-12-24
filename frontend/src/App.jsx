@@ -1,7 +1,7 @@
-
 import { Routes, Route } from 'react-router-dom'
-import Login from './Login.jsx'
 import './App.css'
+import { useTheme } from './context/ThemeContext'
+import Login from './Login.jsx'
 
 const RESERVED_SUBDOMAINS = [
   'www',
@@ -16,12 +16,14 @@ const RESERVED_SUBDOMAINS = [
 function validateTenantId(tenantId) {
   if (typeof tenantId !== 'string') return false
 
-  const tenantPattern = /^[a-z0-9](?:[a-z0-9-]{0,48}[a-z0-9])?$/
+  // Tenant ID must be 2-50 characters.
+  // Only lowercase letters, numbers and internal hyphens are allowed.
+  const tenantPattern = /^[a-z0-9](?:[a-z0-9-]{0,48}[a-z0-9])$/
 
-  if (!tenantPattern.test(tenantId)) return false
-  if (RESERVED_SUBDOMAINS.includes(tenantId)) return false
-
-  return true
+  return (
+    tenantPattern.test(tenantId) &&
+    !RESERVED_SUBDOMAINS.includes(tenantId)
+  )
 }
 
 function getTenantFromHostname() {
@@ -35,7 +37,7 @@ function getTenantFromHostname() {
     return { status: 'local' }
   }
 
-  let tenantId = null
+  let tenantId
 
   if (hostname.endsWith('.localhost')) {
     tenantId = hostname.slice(0, -'.localhost'.length)
@@ -45,31 +47,90 @@ function getTenantFromHostname() {
     return { status: 'invalid' }
   }
 
-  if (tenantId.includes('.') || !validateTenantId(tenantId)) {
+  if (
+    tenantId.includes('.') ||
+    !validateTenantId(tenantId)
+  ) {
     return { status: 'invalid' }
   }
 
-  return { status: 'valid', tenantId }
+  return {
+    status: 'valid',
+    tenantId,
+  }
+}
+
+function TenantHome({ tenantId }) {
+  const { theme, tenant, loading, error } = useTheme()
+
+  if (loading) {
+    return (
+      <main className="page" aria-live="polite">
+        <h1>Loading Organization...</h1>
+        <p>Please wait while we fetch your organization details.</p>
+      </main>
+    )
+  }
+
+  if (error) {
+    return (
+      <main className="page" role="alert">
+        <h1>Unable to Load Organization</h1>
+        <p>{error}</p>
+        <p>Tenant: {tenantId}</p>
+      </main>
+    )
+  }
+
+  if (!tenant) {
+    return (
+      <main className="page" aria-live="polite">
+        <h1>Loading Organization...</h1>
+      </main>
+    )
+  }
+
+  return (
+    <Login
+      tenantName={
+        theme.companyName ||
+        tenant.organizationName ||
+        tenantId
+      }
+    />
+  )
+}
+
+function InvalidTenant() {
+  return (
+    <main className="page" role="alert">
+      <h1>Invalid Tenant</h1>
+      <p>The tenant ID is invalid or not allowed.</p>
+      <p>Please check your organization subdomain.</p>
+    </main>
+  )
 }
 
 function Home() {
   const tenant = getTenantFromHostname()
 
   if (tenant.status === 'valid') {
-    return <Login tenantName={tenant.tenantId} />
+    return <TenantHome tenantId={tenant.tenantId} />
   }
 
   if (tenant.status === 'invalid') {
-    return (
-      <main className="page">
-        <h1>Invalid Tenant</h1>
-        <p>The tenant ID is invalid or not allowed.</p>
-        <p>Please check your organization subdomain.</p>
-      </main>
-    )
+    return <InvalidTenant />
   }
 
-  return <Login tenantName="Your Organization" />
+  return (
+    <main className="page">
+      <h1>TenantOS</h1>
+      <p>Multi-Tenant B2B SaaS Platform</p>
+      <p>
+        Open your organization's subdomain to access its workspace.
+      </p>
+    </main>
+  )
 }
 
 function NotFound() {

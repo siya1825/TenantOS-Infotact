@@ -40,9 +40,13 @@ body {
   flex-direction: column;
   justify-content: space-between;
   color: white;
-  background:
+   background:
     radial-gradient(circle at 90% 10%, rgba(255,255,255,0.18), transparent 30%),
-    linear-gradient(145deg, #17143d, #373078 55%, #6950b9);
+    linear-gradient(
+      145deg,
+      var(--tenant-color),
+      color-mix(in srgb, var(--tenant-color) 75%, #17143d)
+    );
   position: relative;
   overflow: hidden;
 }
@@ -150,7 +154,7 @@ body {
   display: flex;
   flex-direction: column;
   justify-content: center;
-  background: #ffffff;
+  background: var(--secondary-color, #ffffff);
 }
 
 .login-card {
