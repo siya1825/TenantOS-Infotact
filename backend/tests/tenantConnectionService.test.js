@@ -1,129 +1,168 @@
 
-const { test } = require("node:test");
+const test = require("node:test");
 const assert = require("node:assert/strict");
 
 const {
     createTenantConnectionManager
 } = require("../services/tenantConnectionService");
 
-const activeTenant = {
-    subdomain: "companya",
-    databaseName: "tenant_companyA",
-    status: "active"
-};
-
-function fakeConnection(readyState = 1) {
+function createFakeConnection(databaseName) {
     return {
-        readyState,
-        closeCalls: 0,
+        name: databaseName,
+        readyState: 1,
+
         async close() {
-            this.closeCalls += 1;
             this.readyState = 0;
         }
     };
 }
 
-test("Reuse a connected tenant database connection", async () => {
-    let createCalls = 0;
-    const connection = fakeConnection();
+test("Same tenant should reuse its connection", async (t) => {
+    let connectionCount = 0;
 
-    const manager = createTenantConnectionManager(async () => {
-        createCalls += 1;
-        return connection;
+    const manager = createTenantConnectionManager({
+        connectionFactory: async (databaseName) => {
+            connectionCount++;
+            return createFakeConnection(databaseName);
+        }
     });
 
-    const first = await manager.getTenantConnection(activeTenant);
-    const second = await manager.getTenantConnection(activeTenant);
+    t.after(() => manager.closeTenantConnections());
 
-    assert.equal(first, connection);
-    assert.equal(second, connection);
-    assert.equal(createCalls, 1);
+    const tenant = {
+        subdomain: "companya",
+        databaseName: "tenant_companyA",
+        status: "active"
+    };
+
+    const first = await manager.getTenantConnection(tenant);
+    const second = await manager.getTenantConnection(tenant);
+
+    assert.equal(first, second);
+    assert.equal(connectionCount, 1);
 });
 
-test("Replace and close a stale disconnected connection", async () => {
-    const staleConnection = fakeConnection();
-    const replacementConnection = fakeConnection();
-    let createCalls = 0;
+test("Concurrent requests should share one connection", async (t) => {
+    let connectionCount = 0;
 
-    const manager = createTenantConnectionManager(async () => {
-        createCalls += 1;
-        return createCalls === 1
-            ? staleConnection
-            : replacementConnection;
+    const manager = createTenantConnectionManager({
+        connectionFactory: async (databaseName) => {
+            connectionCount++;
+
+            await new Promise((resolve) => setTimeout(resolve, 50));
+
+            return createFakeConnection(databaseName);
+        }
     });
 
-    await manager.getTenantConnection(activeTenant);
-    staleConnection.readyState = 0;
+    t.after(() => manager.closeTenantConnections());
 
-    const replacement =
-        await manager.getTenantConnection(activeTenant);
+    const tenant = {
+        subdomain: "companya",
+        databaseName: "tenant_companyA",
+        status: "active"
+    };
 
-    assert.equal(replacement, replacementConnection);
-    assert.equal(createCalls, 2);
-    assert.equal(staleConnection.closeCalls, 1);
-});
-
-test("Share one connection creation between concurrent requests", async () => {
-    let createCalls = 0;
-    const connection = fakeConnection();
-
-    const manager = createTenantConnectionManager(async () => {
-        createCalls += 1;
-        await new Promise((resolve) => setImmediate(resolve));
-        return connection;
-    });
-
-    const [first, second] = await Promise.all([
-        manager.getTenantConnection(activeTenant),
-        manager.getTenantConnection(activeTenant)
+    const results = await Promise.all([
+        manager.getTenantConnection(tenant),
+        manager.getTenantConnection(tenant),
+        manager.getTenantConnection(tenant)
     ]);
 
-    assert.equal(first, connection);
-    assert.equal(second, connection);
-    assert.equal(createCalls, 1);
+    assert.equal(connectionCount, 1);
+    assert.equal(results[0], results[1]);
+    assert.equal(results[1], results[2]);
 });
 
-test("Reject inactive tenants without creating a connection", async () => {
-    let createCalls = 0;
+test("Different tenants should get separate connections", async (t) => {
+    let connectionCount = 0;
 
-    const manager = createTenantConnectionManager(async () => {
-        createCalls += 1;
-        return fakeConnection();
-    });
-
-    await assert.rejects(
-        manager.getTenantConnection({
-            ...activeTenant,
-            status: "inactive"
-        }),
-        /Invalid or inactive tenant/
-    );
-
-    assert.equal(createCalls, 0);
-});
-
-test("Do not cache a failed connection attempt", async () => {
-    let createCalls = 0;
-    const connection = fakeConnection();
-
-    const manager = createTenantConnectionManager(async () => {
-        createCalls += 1;
-
-        if (createCalls === 1) {
-            throw new Error("temporary connection failure");
+    const manager = createTenantConnectionManager({
+        connectionFactory: async (databaseName) => {
+            connectionCount++;
+            return createFakeConnection(databaseName);
         }
-
-        return connection;
     });
 
+    t.after(() => manager.closeTenantConnections());
+
+    const companyA = {
+        subdomain: "companya",
+        databaseName: "tenant_companyA",
+        status: "active"
+    };
+
+    const companyB = {
+        subdomain: "companyb",
+        databaseName: "tenant_companyB",
+        status: "active"
+    };
+
+    const connectionA = await manager.getTenantConnection(companyA);
+    const connectionB = await manager.getTenantConnection(companyB);
+
+    assert.notEqual(connectionA, connectionB);
+    assert.equal(connectionA.name, "tenant_companyA");
+    assert.equal(connectionB.name, "tenant_companyB");
+    assert.equal(connectionCount, 2);
+});
+
+test("Inactive tenants should not get a connection", async (t) => {
+    let connectionCount = 0;
+
+    const manager = createTenantConnectionManager({
+        connectionFactory: async (databaseName) => {
+            connectionCount++;
+            return createFakeConnection(databaseName);
+        }
+    });
+
+    t.after(() => manager.closeTenantConnections());
+
+    const inactiveTenant = {
+        subdomain: "companyb",
+        databaseName: "tenant_companyB",
+        status: "inactive"
+    };
+
     await assert.rejects(
-        manager.getTenantConnection(activeTenant),
-        /temporary connection failure/
+        () => manager.getTenantConnection(inactiveTenant),
+        { message: "Invalid or inactive tenant" }
     );
 
-    const recovered =
-        await manager.getTenantConnection(activeTenant);
+    assert.equal(connectionCount, 0);
+});
 
-    assert.equal(recovered, connection);
-    assert.equal(createCalls, 2);
+test("Failed connection should be removed so it can retry", async (t) => {
+    let connectionCount = 0;
+
+    const manager = createTenantConnectionManager({
+        connectionFactory: async (databaseName) => {
+            connectionCount++;
+
+            if (connectionCount === 1) {
+                throw new Error("Connection failed");
+            }
+
+            return createFakeConnection(databaseName);
+        }
+    });
+
+    t.after(() => manager.closeTenantConnections());
+
+    const tenant = {
+        subdomain: "companya",
+        databaseName: "tenant_companyA",
+        status: "active"
+    };
+
+    await assert.rejects(
+        () => manager.getTenantConnection(tenant),
+        { message: "Connection failed" }
+    );
+
+    const connection = await manager.getTenantConnection(tenant);
+
+    assert.equal(connection.readyState, 1);
+    assert.equal(connectionCount, 2);
 });

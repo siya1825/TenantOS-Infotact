@@ -1,26 +1,17 @@
 
-const { findTenantBySubdomain } = require("./tenantService");
-
-/**
- * Creates a tenant connection manager.
- * Injectable connection factory helps test connection handling.
- */
-function createTenantConnectionManager(
+// Create a reusable tenant connection manager
+function createTenantConnectionManager({
     connectionFactory = (databaseName) =>
-        require("../config/tenantDb").createTenantConnection(databaseName)
-) {
+        require("../config/tenantDb").createTenantConnection(databaseName),
+
+    tenantLookup = (subdomain) =>
+        require("./tenantService").findTenantBySubdomain(subdomain)
+} = {}) {
+
+    // Store tenant connections for reuse
     const tenantConnections = new Map();
 
-    async function closeQuietly(connection) {
-        if (connection && typeof connection.close === "function") {
-            try {
-                await connection.close();
-            } catch (error) {
-                // Ignore errors while closing stale connections.
-            }
-        }
-    }
-
+    // Get an existing connection or create a new one
     async function getTenantConnection(tenant) {
         if (!tenant || tenant.status !== "active") {
             throw new Error("Invalid or inactive tenant");
@@ -28,33 +19,34 @@ function createTenantConnectionManager(
 
         const databaseName = tenant.databaseName;
 
-        if (!databaseName) {
-            throw new Error("Tenant database name is missing");
+        if (
+            typeof databaseName !== "string" ||
+            !/^[a-zA-Z0-9_-]+$/.test(databaseName)
+        ) {
+            throw new Error("Invalid tenant database name");
         }
 
-        const cachedPromise = tenantConnections.get(databaseName);
+        // Check whether a connection already exists
+        const existingPromise = tenantConnections.get(databaseName);
 
-        if (cachedPromise) {
+        if (existingPromise) {
             try {
-                const cachedConnection = await cachedPromise;
+                const existingConnection = await existingPromise;
 
-                if (cachedConnection && cachedConnection.readyState === 1) {
-                    return cachedConnection;
+                // Reuse the connection if it is still connected
+                if (existingConnection.readyState === 1) {
+                    return existingConnection;
                 }
-
-                if (tenantConnections.get(databaseName) === cachedPromise) {
-                    tenantConnections.delete(databaseName);
-                }
-
-                await closeQuietly(cachedConnection);
-
             } catch (error) {
-                if (tenantConnections.get(databaseName) === cachedPromise) {
-                    tenantConnections.delete(databaseName);
-                }
+                // Remove failed connection from cache
+            }
+
+            if (tenantConnections.get(databaseName) === existingPromise) {
+                tenantConnections.delete(databaseName);
             }
         }
 
+        // Create and cache a new connection
         const connectionPromise = Promise.resolve().then(() =>
             connectionFactory(databaseName)
         );
@@ -64,15 +56,14 @@ function createTenantConnectionManager(
         try {
             const connection = await connectionPromise;
 
-            if (!connection || connection.readyState !== 1) {
-                throw new Error(
-                    `Tenant database connection is not ready: ${databaseName}`
-                );
+            if (connection.readyState !== 1) {
+                throw new Error("Tenant database connection is not ready");
             }
 
             return connection;
 
         } catch (error) {
+            // Remove failed connection from cache
             if (tenantConnections.get(databaseName) === connectionPromise) {
                 tenantConnections.delete(databaseName);
             }
@@ -81,22 +72,49 @@ function createTenantConnectionManager(
         }
     }
 
-    return { getTenantConnection };
+    // Find tenant and connect to its database
+    async function connectTenantBySubdomain(subdomain) {
+        const tenant = await tenantLookup(subdomain);
+        const connection = await getTenantConnection(tenant);
+
+        return {
+            tenant,
+            connection
+        };
+    }
+
+    // Close all cached tenant connections
+    async function closeTenantConnections() {
+        const connections = [...tenantConnections.values()];
+
+        tenantConnections.clear();
+
+        await Promise.all(
+            connections.map(async (connectionPromise) => {
+                try {
+                    const connection = await connectionPromise;
+
+                    if (connection.readyState !== 0) {
+                        await connection.close();
+                    }
+                } catch (error) {
+                    // Ignore errors during cleanup
+                }
+            })
+        );
+    }
+
+    return {
+        getTenantConnection,
+        connectTenantBySubdomain,
+        closeTenantConnections
+    };
 }
 
-const defaultConnectionManager = createTenantConnectionManager();
-
-async function connectTenantBySubdomain(subdomain) {
-    const tenant = await findTenantBySubdomain(subdomain);
-
-    const connection =
-        await defaultConnectionManager.getTenantConnection(tenant);
-
-    return { tenant, connection };
-}
+// Create the application connection manager
+const tenantConnectionManager = createTenantConnectionManager();
 
 module.exports = {
-    getTenantConnection: defaultConnectionManager.getTenantConnection,
-    connectTenantBySubdomain,
+    ...tenantConnectionManager,
     createTenantConnectionManager
 };
