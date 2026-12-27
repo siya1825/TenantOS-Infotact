@@ -2,6 +2,7 @@ import { Routes, Route } from 'react-router-dom'
 import './App.css'
 import { useTheme } from './context/ThemeContext'
 import Login from './Login.jsx'
+import RoleManagement from './components/RoleManagement.jsx'
 
 const RESERVED_SUBDOMAINS = [
   'www',
@@ -16,8 +17,6 @@ const RESERVED_SUBDOMAINS = [
 function validateTenantId(tenantId) {
   if (typeof tenantId !== 'string') return false
 
-  // Tenant ID must be 2-50 characters.
-  // Only lowercase letters, numbers and internal hyphens are allowed.
   const tenantPattern = /^[a-z0-9](?:[a-z0-9-]{0,48}[a-z0-9])$/
 
   return (
@@ -146,6 +145,7 @@ function App() {
   return (
     <Routes>
       <Route path="/" element={<Home />} />
+      <Route path="/roles" element={<RoleManagement />} />
       <Route path="*" element={<NotFound />} />
     </Routes>
   )
