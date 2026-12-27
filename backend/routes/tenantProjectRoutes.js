@@ -3,6 +3,11 @@ const express = require("express");
 
 const tenantMiddleware = require("../../middleware/tenantMiddleware");
 const authMiddleware = require("../../middleware/authMiddleware");
+const requirePermission = require("../../middleware/roleMiddleware");
+
+const {
+    permissions
+} = require("../config/permissions");
 
 const {
     connectTenantBySubdomain
@@ -93,6 +98,7 @@ router.post(
     validateProjectBody,
     tenantDatabaseMiddleware,
     authMiddleware,
+    requirePermission(permissions.PROJECTS_CREATE),
     async (req, res) => {
         try {
             const { name, description } = req.body;
@@ -128,6 +134,7 @@ router.get(
     "/",
     tenantDatabaseMiddleware,
     authMiddleware,
+    requirePermission(permissions.PROJECTS_VIEW),
     async (req, res) => {
         try {
             const Project = getTenantProjectModel(
