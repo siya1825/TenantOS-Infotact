@@ -1,8 +1,10 @@
+﻿
 import { Routes, Route } from 'react-router-dom'
 import './App.css'
 import { useTheme } from './context/ThemeContext'
 import Login from './Login.jsx'
 import RoleManagement from './components/RoleManagement.jsx'
+import PermissionsFeatureManagement from './components/PermissionsFeatureManagement.jsx'
 
 const RESERVED_SUBDOMAINS = [
   'www',
@@ -146,6 +148,10 @@ function App() {
     <Routes>
       <Route path="/" element={<Home />} />
       <Route path="/roles" element={<RoleManagement />} />
+      <Route
+        path="/permissions"
+        element={<PermissionsFeatureManagement />}
+      />
       <Route path="*" element={<NotFound />} />
     </Routes>
   )
