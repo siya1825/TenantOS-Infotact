@@ -19,11 +19,11 @@ const userSchema = new mongoose.Schema(
             required: true,
             select: false
         },
-        role: {
-            type: String,
-            enum: ["admin", "user"],
-            default: "user"
-        },
+         role: {
+    type: String,
+    enum: ["admin", "manager", "viewer", "user"],
+    default: "viewer"
+},
         status: {
             type: String,
             enum: ["active", "inactive"],

@@ -132,7 +132,7 @@ router.post("/register", async (req, res) => {
             name: name.trim(),
             email: normalizedEmail,
             passwordHash: hashedPassword,
-            role: "user",
+           role: "viewer",
             status: "active"
         });
 
