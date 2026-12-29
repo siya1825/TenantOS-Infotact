@@ -5,6 +5,7 @@ import { useTheme } from './context/ThemeContext'
 import Login from './Login.jsx'
 import RoleManagement from './components/RoleManagement.jsx'
 import PermissionsFeatureManagement from './components/PermissionsFeatureManagement.jsx'
+import RolesDisplay from './components/RolesDisplay.jsx'
 
 const RESERVED_SUBDOMAINS = [
   'www',
@@ -147,11 +148,22 @@ function App() {
   return (
     <Routes>
       <Route path="/" element={<Home />} />
-      <Route path="/roles" element={<RoleManagement />} />
+
+      <Route
+        path="/roles"
+        element={<RoleManagement />}
+      />
+
       <Route
         path="/permissions"
         element={<PermissionsFeatureManagement />}
       />
+
+      <Route
+        path="/role-display"
+        element={<RolesDisplay />}
+      />
+
       <Route path="*" element={<NotFound />} />
     </Routes>
   )
