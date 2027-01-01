@@ -1,6 +1,9 @@
 
+
 import { useState } from 'react'
+import { useNavigate } from 'react-router-dom'
 import { useTheme } from './context/ThemeContext.jsx'
+import { loginUser } from './services/authService.js'
 import './Login.css'
 
 function Login({ tenantName = 'Your Organization' }) {
@@ -10,18 +13,20 @@ function Login({ tenantName = 'Your Organization' }) {
     error: tenantError,
   } = useTheme()
 
+  const navigate = useNavigate()
   const organizationName = theme.companyName || tenantName
 
   const [darkMode, setDarkMode] = useState(false)
   const [showPassword, setShowPassword] = useState(false)
   const [error, setError] = useState('')
   const [rememberMe, setRememberMe] = useState(false)
+  const [submitting, setSubmitting] = useState(false)
 
   const toggleTheme = () => {
     setDarkMode(!darkMode)
   }
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault()
     setError('')
 
@@ -40,12 +45,31 @@ function Login({ tenantName = 'Your Organization' }) {
       return
     }
 
-    if (password.length < 6) {
-      setError('Password must be at least 6 characters')
+    if (password.length < 8) {
+      setError('Password must be at least 8 characters')
       return
     }
 
-    setError('Authentication is not connected yet.')
+    try {
+      setSubmitting(true)
+
+      const data = await loginUser(email, password)
+
+      const storage = rememberMe ? localStorage : sessionStorage
+
+      const otherStorage = rememberMe ? sessionStorage : localStorage
+      otherStorage.removeItem('tenantos_token')
+      otherStorage.removeItem('tenantos_user')
+
+      storage.setItem('tenantos_token', data.token)
+      storage.setItem('tenantos_user', JSON.stringify(data.user))
+
+      navigate('/dashboard')
+    } catch (err) {
+      setError(err.message || 'Login failed. Please try again.')
+    } finally {
+      setSubmitting(false)
+    }
   }
 
   if (tenantLoading) {
@@ -70,10 +94,7 @@ function Login({ tenantName = 'Your Organization' }) {
       </button>
 
       <div className="login-layout">
-
-        {/* Left Branding Section */}
         <section className="brand-panel">
-
           <div className="brand-top">
             {theme.logo && (
               <img
@@ -123,11 +144,8 @@ function Login({ tenantName = 'Your Organization' }) {
           </div>
         </section>
 
-        {/* Right Login Section */}
         <section className="login-panel">
-
           <div className="login-card">
-
             <div className="mobile-brand">
               <span>TenantOS</span>
             </div>
@@ -143,7 +161,6 @@ function Login({ tenantName = 'Your Organization' }) {
             </div>
 
             <form onSubmit={handleSubmit}>
-
               <div className="form-group">
                 <label htmlFor="email">Email address</label>
 
@@ -209,8 +226,10 @@ function Login({ tenantName = 'Your Organization' }) {
               <button
                 type="submit"
                 className="login-button"
+                disabled={submitting}
               >
-                Sign in <span>→</span>
+                {submitting ? 'Signing in...' : 'Sign in'}
+                {!submitting && <span>→</span>}
               </button>
 
               {error && (
@@ -224,13 +243,11 @@ function Login({ tenantName = 'Your Organization' }) {
               <span>♢</span>
               Your workspace access is protected.
             </div>
-
           </div>
 
           <p className="login-bottom">
             Powered by <strong>TenantOS</strong>
           </p>
-
         </section>
       </div>
     </div>

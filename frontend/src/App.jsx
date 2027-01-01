@@ -1,7 +1,10 @@
+
 import { Routes, Route } from 'react-router-dom'
 import './App.css'
 import { useTheme } from './context/ThemeContext'
 import Login from './Login.jsx'
+import Signup from './Signup.jsx'
+import Dashboard from './Dashboard.jsx'
 
 const RESERVED_SUBDOMAINS = [
   'www',
@@ -16,9 +19,7 @@ const RESERVED_SUBDOMAINS = [
 function validateTenantId(tenantId) {
   if (typeof tenantId !== 'string') return false
 
-  // Tenant ID must be 2-50 characters.
-  // Only lowercase letters, numbers and internal hyphens are allowed.
-  const tenantPattern = /^[a-z0-9](?:[a-z0-9-]{0,48}[a-z0-9])$/
+  const tenantPattern = /^[a-z0-9][a-z0-9-]{0,48}[a-z0-9]$/
 
   return (
     tenantPattern.test(tenantId) &&
@@ -101,6 +102,71 @@ function TenantHome({ tenantId }) {
   )
 }
 
+function TenantSignup({ tenantId }) {
+  const { theme, tenant, loading, error } = useTheme()
+
+  if (loading) {
+    return (
+      <main className="page">
+        <h1>Loading Organization...</h1>
+      </main>
+    )
+  }
+
+  if (error || !tenant) {
+    return (
+      <main className="page">
+        <h1>Unable to Load Organization</h1>
+        <p>{error || 'Tenant not found.'}</p>
+      </main>
+    )
+  }
+
+  return (
+    <Signup
+      tenantName={
+        theme.companyName ||
+        tenant.organizationName ||
+        tenantId
+      }
+    />
+  )
+}
+
+function TenantDashboard() {
+  const { theme, tenant, loading, error } = useTheme()
+
+  if (loading) {
+    return (
+      <main className="page">
+        <h1>Loading Dashboard...</h1>
+      </main>
+    )
+  }
+
+  if (error || !tenant) {
+    return (
+      <main className="page">
+        <h1>Unable to Load Organization</h1>
+        <p>{error || 'Tenant not found.'}</p>
+      </main>
+    )
+  }
+
+  const token =
+    localStorage.getItem('tenantos_token') ||
+    sessionStorage.getItem('tenantos_token')
+
+  const tenantName =
+    theme.companyName || tenant.organizationName || 'TenantOS'
+
+  if (!token) {
+    return <Login tenantName={tenantName} />
+  }
+
+  return <Dashboard />
+}
+
 function InvalidTenant() {
   return (
     <main className="page" role="alert">
@@ -133,6 +199,20 @@ function Home() {
   )
 }
 
+function SignupRoute() {
+  const tenant = getTenantFromHostname()
+
+  if (tenant.status === 'valid') {
+    return <TenantSignup tenantId={tenant.tenantId} />
+  }
+
+  if (tenant.status === 'invalid') {
+    return <InvalidTenant />
+  }
+
+  return <Home />
+}
+
 function NotFound() {
   return (
     <main className="page">
@@ -146,6 +226,8 @@ function App() {
   return (
     <Routes>
       <Route path="/" element={<Home />} />
+      <Route path="/signup" element={<SignupRoute />} />
+      <Route path="/dashboard" element={<TenantDashboard />} />
       <Route path="*" element={<NotFound />} />
     </Routes>
   )

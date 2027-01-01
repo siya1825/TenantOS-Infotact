@@ -17,7 +17,7 @@ const findTenantBySubdomain = async (subdomain, TenantModel) => {
     const normalizedSubdomain = subdomain.trim().toLowerCase();
 
     // Validate subdomain format: 2–50 characters
-    const validSubdomain = /^[a-z0-9](?:[a-z0-9-]{0,48}[a-z0-9])$/;
+    const validSubdomain = /^[a-z0-9][a-z0-9-]{0,48}[a-z0-9]$/;
 
     if (
         normalizedSubdomain.length < 2 ||
