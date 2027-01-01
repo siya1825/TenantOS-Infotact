@@ -1,8 +1,9 @@
-﻿
-import { Routes, Route } from 'react-router-dom'
+﻿import { Routes, Route } from 'react-router-dom'
 import './App.css'
 import { useTheme } from './context/ThemeContext'
+
 import Login from './Login.jsx'
+import DashboardLayout from './components/DashboardLayout.jsx'
 import RoleManagement from './components/RoleManagement.jsx'
 import PermissionsFeatureManagement from './components/PermissionsFeatureManagement.jsx'
 import RolesDisplay from './components/RolesDisplay.jsx'
@@ -135,6 +136,36 @@ function Home() {
   )
 }
 
+function DashboardHome() {
+  return (
+    <section className="dashboard-home">
+      <p className="dashboard-eyebrow">WORKSPACE OVERVIEW</p>
+      <h1>Dashboard</h1>
+      <p>Welcome to your TenantOS workspace.</p>
+
+      <div className="dashboard-overview-grid">
+        <article>
+          <span>Role Management</span>
+          <strong>Manage Roles</strong>
+          <p>Create and organize workspace roles.</p>
+        </article>
+
+        <article>
+          <span>Permissions</span>
+          <strong>Control Access</strong>
+          <p>Manage permissions and feature settings.</p>
+        </article>
+
+        <article>
+          <span>Roles Display</span>
+          <strong>View Roles</strong>
+          <p>Review roles and assigned permissions.</p>
+        </article>
+      </div>
+    </section>
+  )
+}
+
 function NotFound() {
   return (
     <main className="page">
@@ -149,20 +180,12 @@ function App() {
     <Routes>
       <Route path="/" element={<Home />} />
 
-      <Route
-        path="/roles"
-        element={<RoleManagement />}
-      />
-
-      <Route
-        path="/permissions"
-        element={<PermissionsFeatureManagement />}
-      />
-
-      <Route
-        path="/role-display"
-        element={<RolesDisplay />}
-      />
+      <Route element={<DashboardLayout />}>
+        <Route path="/dashboard" element={<DashboardHome />} />
+        <Route path="/roles" element={<RoleManagement />} />
+        <Route path="/permissions" element={<PermissionsFeatureManagement />} />
+        <Route path="/role-display" element={<RolesDisplay />} />
+      </Route>
 
       <Route path="*" element={<NotFound />} />
     </Routes>

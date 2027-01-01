@@ -34,65 +34,58 @@ const roles = [
 
 function RolesDisplay() {
   return (
-    <div className="roles-display">
-      <aside className="roles-sidebar">
-        <h2>TenantOS</h2>
-        <p>Organization Panel</p>
+    <section className="roles-content">
+      <header className="roles-header">
+        <div>
+          <p className="roles-eyebrow">ORGANIZATION ACCESS</p>
+          <h1>Roles Display</h1>
+          <p>View organization roles and their assigned permissions.</p>
+        </div>
 
-        <nav>
-          <a href="/roles">Role Management</a>
-          <a href="/permissions">Permissions & Features</a>
-          <a href="/role-display" className="active">Roles Display</a>
-        </nav>
-      </aside>
+        <span className="roles-count">{roles.length} Roles</span>
+      </header>
 
-      <main className="roles-main">
-        <header className="roles-header">
-          <div>
-            <h1>Roles Display</h1>
-            <p>View organization roles and their assigned permissions.</p>
-          </div>
-          <span className="roles-count">4 Roles</span>
-        </header>
+      <section className="roles-summary">
+        <h2>Organization Roles</h2>
+        <p>
+          These roles define access levels and responsibilities
+          within the organization.
+        </p>
+      </section>
 
-        <section className="roles-summary">
-          <h2>Organization Roles</h2>
-          <p>
-            These roles define access levels and responsibilities
-            within the organization.
-          </p>
-        </section>
+      <section className="roles-grid">
+        {roles.map((role) => (
+          <article className="role-card" key={role.name}>
+            <div className="role-card-top">
+              <span className="role-icon">{role.icon}</span>
+              <span className="role-access">{role.access}</span>
+            </div>
 
-        <section className="roles-grid">
-          {roles.map((role) => (
-            <article className="role-card" key={role.name}>
-              <div className="role-card-top">
-                <span className="role-icon">{role.icon}</span>
-                <span className="role-access">{role.access}</span>
+            <h2>{role.name}</h2>
+
+            <p className="roles-role-description">
+              {role.description}
+            </p>
+
+            <div className="role-permissions">
+              <h3>Assigned Permissions</h3>
+
+              <div className="permission-list">
+                {role.permissions.map((permission) => (
+                  <span className="permission-chip" key={permission}>
+                    {permission}
+                  </span>
+                ))}
               </div>
+            </div>
+          </article>
+        ))}
+      </section>
 
-              <h2>{role.name}</h2>
-              <p className="role-description">{role.description}</p>
-
-              <div className="role-permissions">
-                <h3>Assigned Permissions</h3>
-                <div className="permission-list">
-                  {role.permissions.map((permission) => (
-                    <span className="permission-chip" key={permission}>
-                      {permission}
-                    </span>
-                  ))}
-                </div>
-              </div>
-            </article>
-          ))}
-        </section>
-
-        <footer className="roles-footer">
-          TenantOS – Role Display Dashboard | Frontend Preview
-        </footer>
-      </main>
-    </div>
+      <footer className="roles-footer">
+        TenantOS · Role Display Dashboard · Frontend Preview
+      </footer>
+    </section>
   )
 }
 
