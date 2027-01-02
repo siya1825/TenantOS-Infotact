@@ -1,9 +1,15 @@
 
 import { useState } from 'react'
+import { useNavigate } from 'react-router-dom'
 import { useTheme } from './context/ThemeContext.jsx'
+import { useAuth } from './context/AuthContext.jsx'
+import { loginUser } from './services/authService.js'
 import './Login.css'
 
 function Login({ tenantName = 'Your Organization' }) {
+  const navigate = useNavigate()
+  const { login } = useAuth()
+
   const {
     theme,
     loading: tenantLoading,
@@ -16,12 +22,13 @@ function Login({ tenantName = 'Your Organization' }) {
   const [showPassword, setShowPassword] = useState(false)
   const [error, setError] = useState('')
   const [rememberMe, setRememberMe] = useState(false)
+  const [isSubmitting, setIsSubmitting] = useState(false)
 
   const toggleTheme = () => {
-    setDarkMode(!darkMode)
+    setDarkMode((previous) => !previous)
   }
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault()
     setError('')
 
@@ -45,7 +52,18 @@ function Login({ tenantName = 'Your Organization' }) {
       return
     }
 
-    setError('Authentication is not connected yet.')
+    try {
+      setIsSubmitting(true)
+
+      const data = await loginUser(email, password)
+
+      login(data, rememberMe)
+      navigate('/dashboard')
+    } catch (error) {
+      setError(error.message || 'Login failed. Please try again.')
+    } finally {
+      setIsSubmitting(false)
+    }
   }
 
   if (tenantLoading) {
@@ -179,14 +197,14 @@ function Login({ tenantName = 'Your Organization' }) {
                   <button
                     type="button"
                     className="toggle-password"
-                    onClick={() => setShowPassword(!showPassword)}
+                    onClick={() => setShowPassword((previous) => !previous)}
                     aria-label={showPassword ? 'Hide password' : 'Show password'}
                   >
                     {showPassword ? 'Hide' : 'Show'}
                   </button>
                 </div>
               </div>
-
+              
               <div className="login-options">
                 <label className="remember-label">
                   <input
@@ -200,7 +218,9 @@ function Login({ tenantName = 'Your Organization' }) {
                 <button
                   type="button"
                   className="forgot-password"
-                  onClick={() => setError('Password reset is not connected yet.')}
+                  onClick={() =>
+                    setError('Password reset is not connected yet.')
+                  }
                 >
                   Forgot password?
                 </button>
@@ -209,8 +229,9 @@ function Login({ tenantName = 'Your Organization' }) {
               <button
                 type="submit"
                 className="login-button"
+                disabled={isSubmitting}
               >
-                Sign in <span>→</span>
+                {isSubmitting ? 'Signing in...' : 'Sign in'} <span>→</span>
               </button>
 
               {error && (
