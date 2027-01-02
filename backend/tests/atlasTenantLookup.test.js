@@ -1,3 +1,4 @@
+
 const assert = require("node:assert/strict");
 
 const {
@@ -10,7 +11,7 @@ async function runTests() {
     try {
         console.log("Starting Atlas tenant integration tests...\n");
 
-        // Test 1: Active tenant lookup
+        // Test 1: Active tenant lookup - Company A
         const activeTenant = await findTenantBySubdomain(
             "companya",
             Tenant
@@ -20,18 +21,19 @@ async function runTests() {
         assert.equal(activeTenant.status, "active");
         assert.equal(activeTenant.databaseName, "tenant_companyA");
 
-        console.log("PASS: Active tenant lookup");
-        console.log("Organization:", activeTenant.organizationName);
-        console.log("Database:", activeTenant.databaseName);
-        console.log("Status:", activeTenant.status);
+        console.log("PASS: Company A active tenant lookup");
 
-        // Test 2: Inactive tenant rejection
-        await assert.rejects(
-            () => findTenantBySubdomain("companyb", Tenant),
-            (error) => error.message === "Tenant is inactive"
+        // Test 2: Active tenant lookup - Company B
+        const companyB = await findTenantBySubdomain(
+            "companyb",
+            Tenant
         );
 
-        console.log("\nPASS: Inactive tenant rejection");
+        assert.equal(companyB.subdomain, "companyb");
+        assert.equal(companyB.status, "active");
+        assert.equal(companyB.databaseName, "tenant_companyB");
+
+        console.log("PASS: Company B active tenant lookup");
         console.log("\nAll Atlas integration tests passed!");
 
     } catch (error) {

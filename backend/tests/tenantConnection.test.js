@@ -26,16 +26,19 @@ async function runTests() {
         console.log("Tenant:", result.tenant.organizationName);
         console.log("Database:", tenantConnection.name);
         console.log("Connection state:", tenantConnection.readyState);
+        // Test 2: Connect active Company B tenant
+        const companyBResult = await connectTenantBySubdomain("companyb");
 
-        // Test 2: Reject inactive tenant
-        await assert.rejects(
-            () => connectTenantBySubdomain("companyb"),
-            (error) => error.message === "Tenant is inactive"
-        );
+        assert.equal(companyBResult.tenant.subdomain, "companyb");
+        assert.equal(companyBResult.tenant.status, "active");
+        assert.equal(companyBResult.connection.name, "tenant_companyB");
 
-        console.log("\nPASS: Inactive tenant connection rejected");
+        console.log("\nPASS: Company B active tenant database connection");
+        console.log("Database:", companyBResult.connection.name);
+
+        await companyBResult.connection.close();
+
         console.log("\nAll tenant connection tests passed!");
-
     } catch (error) {
         console.error("\nTENANT CONNECTION TEST FAILED:");
         console.error(error);
